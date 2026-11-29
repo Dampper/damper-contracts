@@ -1,8 +1,7 @@
 #![cfg(test)]
 
 use crate::{
-    aggregate, Asset, AssetStatus, Gate, GuardedOracle, GuardedOracleClient, Policy, PriceData,
-    UNBOUNDED,
+    aggregate, Asset, Gate, GuardedOracle, GuardedOracleClient, Policy, PriceData, UNBOUNDED,
 };
 use soroban_sdk::{
     contract, contractimpl, contracttype, testutils::Address as _, testutils::Ledger, vec, Address,
@@ -228,21 +227,22 @@ fn status_matches_the_seven_separate_views_it_replaces() {
     s.env.ledger().set_timestamp(NOW + 600);
     f.set(&s.asset, &10_300_000, &(NOW + 600));
 
-    let status = s.oracle.status(&s.asset);
-    assert_eq!(status.policy, s.oracle.policy(&s.asset));
-    assert_eq!(status.effective_policy, s.oracle.effective_policy(&s.asset));
-    assert_eq!(status.anchor, s.oracle.anchor(&s.asset));
-    assert_eq!(status.raw_price, s.oracle.raw_price(&s.asset));
-    assert_eq!(status.quote, s.oracle.lastprice(&s.asset));
-    assert_eq!(status.gate, s.oracle.gate(&s.asset));
-    assert_eq!(status.evidence, s.oracle.evidence(&s.asset));
+    let (policy, effective_policy, anchor, raw_price, quote, gate, evidence) =
+        s.oracle.status(&s.asset);
+    assert_eq!(policy, s.oracle.policy(&s.asset));
+    assert_eq!(effective_policy, s.oracle.effective_policy(&s.asset));
+    assert_eq!(anchor, s.oracle.anchor(&s.asset));
+    assert_eq!(raw_price, s.oracle.raw_price(&s.asset));
+    assert_eq!(quote, s.oracle.lastprice(&s.asset));
+    assert_eq!(gate, s.oracle.gate(&s.asset));
+    assert_eq!(evidence, s.oracle.evidence(&s.asset));
 
     // Every field actually holds real data here, and the clamp is doing something, so this
     // is not a vacuous pass where every field is None on both sides.
-    assert!(status.anchor.is_some());
-    assert!(status.gate.is_some());
-    assert!(status.evidence.is_some());
-    assert_ne!(status.quote.unwrap().price, status.raw_price.unwrap().price);
+    assert!(anchor.is_some());
+    assert!(gate.is_some());
+    assert!(evidence.is_some());
+    assert_ne!(quote.unwrap().price, raw_price.unwrap().price);
 }
 
 #[test]
@@ -255,14 +255,15 @@ fn status_falls_back_to_the_raw_median_with_no_policy_set() {
         &vec![&s.env, (f.address.clone(), s.asset.clone())],
     );
 
-    let status = s.oracle.status(&s.asset);
-    assert_eq!(status.policy, None);
-    assert_eq!(status.effective_policy, None);
-    assert_eq!(status.anchor, None);
-    assert_eq!(status.gate, None);
-    assert_eq!(status.evidence, None);
-    assert_eq!(status.raw_price, status.quote); // no policy: lastprice is just the raw median
-    assert_eq!(status.raw_price.unwrap().price, 10_000_000);
+    let (policy, effective_policy, anchor, raw_price, quote, gate, evidence) =
+        s.oracle.status(&s.asset);
+    assert_eq!(policy, None);
+    assert_eq!(effective_policy, None);
+    assert_eq!(anchor, None);
+    assert_eq!(gate, None);
+    assert_eq!(evidence, None);
+    assert_eq!(raw_price, quote); // no policy: lastprice is just the raw median
+    assert_eq!(raw_price.unwrap().price, 10_000_000);
 }
 
 #[test]
@@ -272,15 +273,7 @@ fn status_for_a_completely_unknown_asset_is_all_none() {
 
     assert_eq!(
         s.oracle.status(&unknown),
-        AssetStatus {
-            policy: None,
-            effective_policy: None,
-            anchor: None,
-            raw_price: None,
-            quote: None,
-            gate: None,
-            evidence: None,
-        }
+        (None, None, None, None, None, None, None)
     );
 }
 

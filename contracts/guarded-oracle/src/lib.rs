@@ -388,15 +388,15 @@ impl GuardedOracle {
     /// `policy`/`effective_policy`/`anchor`/`raw_price`/`lastprice`/`gate`/`evidence` reads
     /// damper-backend's keeper otherwise simulates every pass (issue #21).
     pub fn status(env: Env, asset: Asset) -> AssetStatus {
-        AssetStatus {
-            policy: Self::policy(env.clone(), asset.clone()),
-            effective_policy: Self::effective_policy(env.clone(), asset.clone()),
-            anchor: Self::anchor(env.clone(), asset.clone()),
-            raw_price: Self::raw_price(env.clone(), asset.clone()),
-            quote: Self::lastprice(env.clone(), asset.clone()),
-            gate: Self::gate(env.clone(), asset.clone()),
-            evidence: Self::evidence(env, asset),
-        }
+        (
+            Self::policy(env.clone(), asset.clone()),
+            Self::effective_policy(env.clone(), asset.clone()),
+            Self::anchor(env.clone(), asset.clone()),
+            Self::raw_price(env.clone(), asset.clone()),
+            Self::lastprice(env.clone(), asset.clone()),
+            Self::gate(env.clone(), asset.clone()),
+            Self::evidence(env, asset),
+        )
     }
 }
 
