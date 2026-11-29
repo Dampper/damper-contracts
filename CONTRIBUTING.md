@@ -14,7 +14,7 @@ Good places to begin if no issue fits:
 
 ## Working on a Stellar Wave issue
 
-Pick an issue marked for the Wave, comment to be assigned, and open your pull request against it. Keep to the issue's acceptance criteria; if you find the issue is wrong, say so in the issue rather than widening the change. Pull requests are reviewed against the acceptance criteria and the checks below.
+Read the [Stellar Wave section of the organisation guide](https://github.com/Dampper/.github/blob/main/CONTRIBUTING.md#stellar-wave-drips) first: apply through the Wave app, one issue per pull request, and green CI before review. Keep to the issue's acceptance criteria; if the issue is wrong, say so there rather than widening the change.
 
 ## Local setup
 
