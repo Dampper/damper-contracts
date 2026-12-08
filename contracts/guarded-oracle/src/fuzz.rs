@@ -380,9 +380,8 @@ proptest! {
     /// the target (`to`) precision, which is `10^(from - to)` units at the original precision.
     #[test]
     fn rescaling_down_and_back_up_loses_at_most_one_unit_of_the_target_precision(
-        p in price(), from in 1u32..=18, to in 0u32..=17,
+        p in price(), (from, to) in (1u32..=18).prop_flat_map(|from| (Just(from), 0u32..from)),
     ) {
-        prop_assume!(to < from);
         if let Some(down) = normalize(p, from, to) {
             let back_up = normalize(down, to, from).unwrap(); // scaling up never refuses or overflows here: down <= p
             let scale = 10i128.pow(from - to);
