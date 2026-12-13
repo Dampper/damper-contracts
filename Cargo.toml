@@ -9,7 +9,7 @@ license = "Apache-2.0"
 repository = "https://github.com/Dampper/damper-contracts"
 
 [workspace.dependencies]
-soroban-sdk = "29.0.1"
+soroban-sdk = "30.0.0"
 
 [profile.release]
 opt-level = "z"

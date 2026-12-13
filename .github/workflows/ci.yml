@@ -20,8 +20,8 @@ jobs:
       - run: cargo test
       - name: Install stellar-cli
         run: |
-          curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz \
+          curl -sSfL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz \
             | tar -xz -C /usr/local/bin stellar
           stellar --version
-      # soroban-sdk 29 only builds wasm through stellar-cli
+      # soroban-sdk 30 only builds wasm through stellar-cli 30 or newer
       - run: stellar contract build

@@ -13,6 +13,10 @@ All notable changes to this repository are listed here. The format follows [Keep
 - Property tests and a stateful fuzz test (`proptest`): the clamp, the gate, the median and the decimals are checked for every input, and the deployed contract's invariants are checked after every step of random operation sequences. A weekly workflow runs a deeper search.
 - `cargo-fuzz` targets for the clamp, the gate and `effective_policy`: coverage-guided fuzzing of the same functions, alongside the property tests' random sampling, run weekly. The reference arithmetic the property tests check against moved to `src/reference.rs` so both use the one copy (ADR 0006).
 
+### Changed
+
+- soroban-sdk 30 (Protocol 30), built with stellar-cli 30.0.1, which SDK 30 requires. No contract code changed: none of the SDK's breaking changes (integer `#[contracttype]` enums in `panic_with_error!`, `#[contract]` types with fields, duplicate spec names) apply here.
+
 ### Fixed
 
 - `clamp` returned a quote far outside `[price, anchor]` for a non-positive anchor, and could return a non-positive quote for a non-positive price when both directions were `UNBOUNDED`. Neither is reachable from a valid contract state (`normalize`/`median` only ever produce positive prices); found by `cargo-fuzz`'s first run, fixed in `aggregate::clamp` (ADR 0006).
