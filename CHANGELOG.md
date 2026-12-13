@@ -12,6 +12,7 @@ All notable changes to this repository are listed here. The format follows [Keep
 - Manipulation-cost gate: `set_gate`, `publish_evidence` (keeper only), `effective_policy`. A bounded direction keeps its policy rate only while fresh evidence says an attack is uneconomic, otherwise it uses a tight rate. It can only tighten and never bounds a free direction.
 - Property tests and a stateful fuzz test (`proptest`): the clamp, the gate, the median and the decimals are checked for every input, and the deployed contract's invariants are checked after every step of random operation sequences. A weekly workflow runs a deeper search.
 - `cargo-fuzz` targets for the clamp, the gate and `effective_policy`: coverage-guided fuzzing of the same functions, alongside the property tests' random sampling, run weekly. The reference arithmetic the property tests check against moved to `src/reference.rs` so both use the one copy (ADR 0006).
+- Historical SEP-40 lookups: `price(asset, timestamp)` returns the quote in force at a time and `prices(asset, records)` the newest records, from a history of the last 64 quotes each `poke` records. `lastprice` does not read it (ADR 0007).
 
 ### Changed
 

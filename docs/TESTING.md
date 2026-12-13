@@ -17,6 +17,7 @@ cargo test                                   # everything, at a depth that keeps
 cargo test fuzz                              # only the property and stateful tests
 PROPTEST_CASES=20000 cargo test fuzz         # a deeper search of the pure properties
 DAMPER_FUZZ_STATEFUL_CASES=250 cargo test fuzz  # more random operation sequences against the contract
+DAMPER_FUZZ_HISTORY_CASES=32 cargo test fuzz    # more poke sequences through the price history
 ```
 
 When a property fails, `proptest` shrinks the input to a small one, prints it, and saves it under `contracts/guarded-oracle/proptest-regressions/`. Commit that file with the fix: from then on the case is replayed on every run. A scheduled workflow runs the deep search weekly and uploads that file if it finds something.
@@ -51,6 +52,8 @@ When `cargo-fuzz` finds a crash it writes the input to `fuzz/artifacts/<target>/
 - missing, stale and future-dated evidence all give the tight rate;
 - **the quote with the gate is never further from the anchor than the quote without it, and never on the other side.** This is the property the gate exists for.
 
+**The price history** (`price`, `prices`, [ADR 0007](adr/0007-bounded-price-history.md)), through enough pokes to wrap the buffer twice, with gaps either side of the minimum interval: `prices` is newest first, strictly ordered and never longer than `HISTORY_LEN`, and both lookups agree with a plain model of "remember the last 64 moves", including lookups before, between and after the records. Each case pokes the contract up to 136 times, so this test has its own case count (`DAMPER_FUZZ_HISTORY_CASES`, default 4, 32 in the weekly run) and a shrink limit of two minutes, so a failure is reported instead of shrinking past the workflow's timeout.
+
 **The median and decimals:** the median is the middle value in any order; one wild feed out of three cannot move it (the YieldBlox shape); rescaling decimals never panics and is lossless going up.
 
 ## What the stateful test checks
@@ -63,6 +66,7 @@ It deploys the oracle with three feeds, a collateral policy and a seeded anchor,
 - the effective policy is never looser than the policy, and equals it when there is no gate;
 - every state-changing call succeeds exactly when its inputs are valid, and a failed call changes nothing;
 - `poke` is a no-op inside the minimum interval, and otherwise moves the anchor to exactly the quote a pool was reading.
+- the history is bounded, newest first and strictly ordered, each record is found by its own timestamp, and a poke that moves the anchor records exactly that quote, once, while one that does not leaves the history unchanged.
 
 ## Checking the tests themselves
 
@@ -86,6 +90,8 @@ A passing test only means something if it can fail. When adding a protection, br
 | **Nothing to take counted as "not uneconomic"** | **fuzz only** |
 | **A policy with a zero window accepted** | **fuzz only** |
 | Quote allowed to reach zero | not detectable: the floor of 1 is dead code for a positive price, and the contract only passes positive prices |
+
+The price history got the same treatment when it was added: five deliberate bugs (the bound off by one, `poke` not recording, `prices` oldest first, `price` falling back to the oldest record instead of `None`, and recording the raw median instead of the clamped quote) were each caught by the unit tests, and the off-by-one bound by the model property test as well, which reported it in under three minutes.
 
 Two of these were missed by the unit tests and found by the fuzz tests, and the fuzz tests themselves missed three on the first attempt, until their generators were fixed to produce boundary cases, invalid configurations and extreme magnitudes. Writing a generator that can reach the failing input matters as much as stating the property.
 

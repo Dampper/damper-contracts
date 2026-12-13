@@ -20,7 +20,8 @@ use crate::reference::{
 };
 use crate::test::{feed, MockFeedClient, MAX_AGE, NOW};
 use crate::{
-    Asset, Evidence, Gate, GuardedOracle, GuardedOracleClient, Policy, UNBOUNDED, UNLIMITED,
+    Asset, Evidence, Gate, GuardedOracle, GuardedOracleClient, Policy, PriceData, HISTORY_LEN,
+    MIN_POKE_SECS, UNBOUNDED, UNLIMITED,
 };
 use proptest::prelude::*;
 use soroban_sdk::{
@@ -571,6 +572,19 @@ impl Rig<'_> {
         if let Some(anc) = &anchor {
             prop_assert!(anc.timestamp <= now && anc.price > 0);
         }
+        // history: bounded, newest first, strictly ordered, and each record found by its own time
+        if let Some(h) = o.prices(a, &(HISTORY_LEN + 1)) {
+            prop_assert!(!h.is_empty() && h.len() <= HISTORY_LEN);
+            let mut newer: Option<PriceData> = None;
+            for p in h.iter() {
+                prop_assert!(p.price > 0 && p.timestamp <= now);
+                if let Some(n) = &newer {
+                    prop_assert!(p.timestamp < n.timestamp, "history out of order");
+                }
+                prop_assert_eq!(o.price(a, &p.timestamp), Some(p.clone()));
+                newer = Some(p);
+            }
+        }
         Ok(())
     }
 
@@ -641,11 +655,13 @@ impl Rig<'_> {
             }
             Op::Poke => {
                 let (before, quote) = (o.anchor(a), o.lastprice(a));
+                let history = o.prices(a, &u32::MAX);
                 let ok = o.try_poke(a).is_ok();
                 match (&before, &quote) {
                     // too soon after the last move: nothing changes
                     (Some(b), _) if now - b.timestamp < crate::MIN_POKE_SECS => {
-                        prop_assert_eq!(o.anchor(a), before)
+                        prop_assert_eq!(o.anchor(a), before);
+                        prop_assert_eq!(o.prices(a, &u32::MAX), history);
                     }
                     // the anchor moves to the quote the pool was reading, no further
                     (Some(_), Some(q)) => {
@@ -657,11 +673,23 @@ impl Rig<'_> {
                                 timestamp: now
                             })
                         );
+                        // and the quote is recorded, once, as the newest entry
+                        let recorded = PriceData {
+                            price: q.price,
+                            timestamp: now,
+                        };
+                        prop_assert_eq!(o.price(a, &now), Some(recorded));
+                        let len = |h: &Option<SVec<PriceData>>| h.as_ref().map_or(0, |h| h.len());
+                        prop_assert_eq!(
+                            len(&o.prices(a, &u32::MAX)),
+                            (len(&history) + 1).min(HISTORY_LEN)
+                        );
                     }
                     // nothing to poke with
                     _ => {
                         prop_assert!(!ok);
                         prop_assert_eq!(o.anchor(a), before);
+                        prop_assert_eq!(o.prices(a, &u32::MAX), history);
                     }
                 }
             }
@@ -697,6 +725,73 @@ proptest! {
         for op in &ops {
             rig.apply(op)?;
             rig.check()?;
+        }
+    }
+}
+
+// ------------------------------------------------------------------ history (issue #3)
+
+/// Each case pokes the contract up to 136 times, so like the stateful test it ignores
+/// `PROPTEST_CASES` and has its own knob: `DAMPER_FUZZ_HISTORY_CASES` (default 4).
+fn history_config() -> ProptestConfig {
+    ProptestConfig {
+        // each shrink step replays a whole case, seconds each: report a failure within minutes
+        max_shrink_iters: 64,
+        max_shrink_time: 120_000,
+        cases: std::env::var("DAMPER_FUZZ_HISTORY_CASES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(4),
+        ..ProptestConfig::default()
+    }
+}
+
+proptest! {
+    #![proptest_config(history_config())]
+
+    /// Through enough pokes to wrap the buffer twice, with gaps either side of the minimum
+    /// interval: `prices` is newest first, strictly ordered and never longer than the bound, and
+    /// both lookups agree with a plain model of "remember the last `HISTORY_LEN` moves".
+    #[test]
+    fn history_is_ordered_bounded_and_matches_a_model(
+        steps in prop::collection::vec(
+            (prop_oneof![Just(MIN_POKE_SECS - 1), Just(MIN_POKE_SECS), MIN_POKE_SECS..=3 * MIN_POKE_SECS], 9_000_000i128..=12_000_000),
+            1..=2 * HISTORY_LEN as usize + 8,
+        ),
+        probes in prop::collection::vec(any::<u64>(), 8),
+    ) {
+        let rig = rig();
+        let (o, a) = (&rig.oracle, &rig.asset);
+        let mut model: std::vec::Vec<PriceData> = std::vec::Vec::new();
+        for (gap, price) in &steps {
+            let now = rig.now() + gap;
+            rig.env.ledger().set_timestamp(now);
+            for f in &rig.feeds {
+                f.set(a, price, &now);
+            }
+            let moved_before = o.anchor(a).map(|x| x.timestamp);
+            let _ = o.try_poke(a);
+            let anchor = o.anchor(a).unwrap();
+            if Some(anchor.timestamp) != moved_before {
+                model.push(PriceData { price: anchor.price, timestamp: now });
+                if model.len() > HISTORY_LEN as usize {
+                    model.remove(0);
+                }
+            }
+        }
+
+        let got = o.prices(a, &u32::MAX);
+        let want: std::vec::Vec<PriceData> = model.iter().rev().cloned().collect();
+        prop_assert_eq!(got.map(|v| v.iter().collect::<std::vec::Vec<_>>()).unwrap_or_default(), want);
+        prop_assert!(model.len() <= HISTORY_LEN as usize);
+
+        // lookups by time, spread across and just outside the recorded span
+        if let (Some(first), Some(last)) = (model.first(), model.last()) {
+            let (lo, hi) = (first.timestamp - 1_000, last.timestamp + 1_000);
+            for probe in probes.iter().map(|p| lo + p % (hi - lo + 1)).chain([first.timestamp, last.timestamp, first.timestamp - 1]) {
+                let want = model.iter().rev().find(|r| r.timestamp <= probe).cloned();
+                prop_assert_eq!(o.price(a, &probe), want, "price at {}", probe);
+            }
         }
     }
 }

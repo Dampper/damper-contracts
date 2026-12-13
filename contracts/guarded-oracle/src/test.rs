@@ -485,6 +485,7 @@ mod keeper_auth {
                 DataKey::Sources(s.asset.clone()),
                 DataKey::Policy(s.asset.clone()),
                 DataKey::Anchor(s.asset.clone()),
+                DataKey::History(s.asset.clone()),
             ] {
                 assert!(
                     p.get_ttl(&key) >= 59 * DAY_LEDGERS,
@@ -865,5 +866,156 @@ mod events {
         let s = armed();
         s.oracle.lastprice(&s.asset);
         none(&s);
+    }
+}
+
+// ---------------------------------------------------------------- history (issue #3)
+
+mod history {
+    use super::{feed, setup, MockFeedClient, Setup, NOW};
+    use crate::{Policy, PriceData, HISTORY_LEN, MIN_POKE_SECS, UNBOUNDED};
+    use soroban_sdk::{testutils::Ledger, vec};
+
+    fn armed() -> (Setup<'static>, MockFeedClient<'static>) {
+        let s = setup(1);
+        let f = feed(&s.env, 7);
+        f.set(&s.asset, &10_000_000, &NOW);
+        s.oracle.set_sources(
+            &s.asset,
+            &vec![&s.env, (f.address.clone(), s.asset.clone())],
+        );
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                up_bps_per_hour: 500,
+                down_bps_per_hour: UNBOUNDED,
+                window_secs: 86_400,
+            },
+        );
+        s.oracle.seed_anchor(&s.asset);
+        (s, f)
+    }
+
+    /// Advance a poke interval, report `price`, poke; returns the record the poke should make.
+    fn poke_at(s: &Setup, f: &MockFeedClient, price: i128) -> PriceData {
+        let now = s.env.ledger().timestamp() + MIN_POKE_SECS;
+        s.env.ledger().set_timestamp(now);
+        f.set(&s.asset, &price, &now);
+        s.oracle.poke(&s.asset);
+        PriceData {
+            price: s.oracle.anchor(&s.asset).unwrap().price,
+            timestamp: now,
+        }
+    }
+
+    #[test]
+    fn nothing_is_recorded_before_the_first_poke() {
+        let (s, _) = armed();
+        assert_eq!(s.oracle.price(&s.asset, &u64::MAX), None);
+        assert_eq!(s.oracle.prices(&s.asset, &10), None);
+    }
+
+    #[test]
+    fn a_partial_history_is_returned_newest_first_and_looked_up_by_time() {
+        let (s, f) = armed();
+        let r: std::vec::Vec<PriceData> = (0..3).map(|i| poke_at(&s, &f, 10_000_000 - i)).collect();
+        assert_eq!(
+            s.oracle.prices(&s.asset, &10),
+            Some(vec![&s.env, r[2].clone(), r[1].clone(), r[0].clone()])
+        );
+        assert_eq!(
+            s.oracle.prices(&s.asset, &2),
+            Some(vec![&s.env, r[2].clone(), r[1].clone()])
+        );
+        assert_eq!(s.oracle.prices(&s.asset, &0), None);
+        // exactly at a record, between two, after the last, and before the first
+        assert_eq!(
+            s.oracle.price(&s.asset, &r[1].timestamp),
+            Some(r[1].clone())
+        );
+        assert_eq!(
+            s.oracle.price(&s.asset, &(r[1].timestamp + 1)),
+            Some(r[1].clone())
+        );
+        assert_eq!(s.oracle.price(&s.asset, &u64::MAX), Some(r[2].clone()));
+        assert_eq!(s.oracle.price(&s.asset, &(r[0].timestamp - 1)), None);
+    }
+
+    #[test]
+    fn records_the_clamped_quote_not_the_raw_price() {
+        let (s, f) = armed();
+        let r = poke_at(&s, &f, 50_000_000); // a 5x pump, five minutes after seeding
+        assert!(r.price < 50_000_000);
+        assert_eq!(s.oracle.prices(&s.asset, &1), Some(vec![&s.env, r]));
+    }
+
+    #[test]
+    fn a_skipped_poke_records_nothing() {
+        let (s, f) = armed();
+        let r = poke_at(&s, &f, 10_000_000);
+        s.env
+            .ledger()
+            .set_timestamp(r.timestamp + MIN_POKE_SECS - 1);
+        s.oracle.poke(&s.asset);
+        assert_eq!(s.oracle.prices(&s.asset, &10), Some(vec![&s.env, r]));
+    }
+
+    #[test]
+    fn a_full_history_keeps_every_record() {
+        let (s, f) = armed();
+        let first = poke_at(&s, &f, 10_000_000);
+        for _ in 1..HISTORY_LEN {
+            poke_at(&s, &f, 10_000_000);
+        }
+        let all = s.oracle.prices(&s.asset, &u32::MAX).unwrap();
+        assert_eq!(all.len(), HISTORY_LEN);
+        assert_eq!(all.last(), Some(first.clone()));
+        assert_eq!(s.oracle.price(&s.asset, &first.timestamp), Some(first));
+    }
+
+    #[test]
+    fn a_wrapped_history_drops_the_oldest_records() {
+        let (s, f) = armed();
+        let r: std::vec::Vec<PriceData> = (0..HISTORY_LEN + 5)
+            .map(|i| poke_at(&s, &f, 10_000_000 + i as i128))
+            .collect();
+        let all = s.oracle.prices(&s.asset, &u32::MAX).unwrap();
+        assert_eq!(all.len(), HISTORY_LEN);
+        assert_eq!(all.first(), r.last().cloned());
+        assert_eq!(all.last(), Some(r[5].clone()));
+        // the dropped records are gone, not misreported as a later one
+        assert_eq!(s.oracle.price(&s.asset, &r[4].timestamp), None);
+        assert_eq!(
+            s.oracle.price(&s.asset, &r[5].timestamp),
+            Some(r[5].clone())
+        );
+    }
+
+    /// Prints what a poke costs with one record and with a full history, for ADR 0007.
+    /// `cargo test history_cost -- --nocapture`
+    #[test]
+    fn history_cost() {
+        let (s, f) = armed();
+        let measure = |s: &Setup| {
+            let now = s.env.ledger().timestamp() + MIN_POKE_SECS;
+            s.env.ledger().set_timestamp(now);
+            f.set(&s.asset, &10_000_000, &now);
+            s.oracle.poke(&s.asset);
+            (
+                s.env.cost_estimate().resources(),
+                s.env.cost_estimate().fee(),
+            )
+        };
+        let first = measure(&s);
+        for _ in 2..HISTORY_LEN {
+            poke_at(&s, &f, 10_000_000);
+        }
+        let full = measure(&s);
+        let wrapped = measure(&s);
+        std::println!("poke, 1 record:   {:?}\n  {:?}", first.0, first.1);
+        std::println!("poke, {HISTORY_LEN} records: {:?}\n  {:?}", full.0, full.1);
+        std::println!("poke, wrapping:   {:?}\n  {:?}", wrapped.0, wrapped.1);
+        s.oracle.lastprice(&s.asset);
+        std::println!("lastprice:        {:?}", s.env.cost_estimate().resources());
     }
 }

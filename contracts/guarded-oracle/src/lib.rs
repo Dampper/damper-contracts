@@ -44,6 +44,10 @@ const MAX_DECIMALS: u32 = 18;
 pub const MIN_POKE_SECS: u64 = 300;
 const MAX_WINDOW_SECS: u64 = 7 * 24 * 3600;
 
+/// Most quotes `price` and `prices` remember per asset (ADR 0007). One is recorded per poke
+/// that moves the anchor, so this is at least `HISTORY_LEN * MIN_POKE_SECS` of history.
+pub const HISTORY_LEN: u32 = 64;
+
 pub(crate) const DAY_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
 const TTL_EXTEND_TO: u32 = 60 * DAY_LEDGERS;
@@ -66,6 +70,7 @@ pub(crate) enum DataKey {
     Gate(Asset),
     Evidence(Asset),
     Keeper,
+    History(Asset),
 }
 
 #[contract]
@@ -310,6 +315,7 @@ impl GuardedOracle {
             panic_with_error!(&env, OracleError::NoPrice);
         };
         store_anchor(&env, &asset, quote.price);
+        record_history(&env, &asset, quote.price);
         events::Poked {
             asset: asset.clone(),
             from: anchor.price,
@@ -355,14 +361,34 @@ impl GuardedOracle {
         load_config(&env).resolution
     }
 
-    /// Historical lookups are not supported yet; consumers such as Blend only call
-    /// `lastprice` and `decimals`.
-    pub fn price(_env: Env, _asset: Asset, _timestamp: u64) -> Option<PriceData> {
-        None
+    /// The quote that was in force at `timestamp`: the newest recorded quote not after it.
+    /// Quotes are recorded when the keeper pokes, stamped with the ledger time of the poke, so
+    /// a lookup between pokes returns the earlier one; check its timestamp before trusting it
+    /// as current. `None` before the first poke or before the oldest quote still kept.
+    pub fn price(env: Env, asset: Asset, timestamp: u64) -> Option<PriceData> {
+        let mut found = None;
+        for p in load_history(&env, &asset).iter() {
+            if p.timestamp > timestamp {
+                break;
+            }
+            found = Some(p);
+        }
+        found
     }
 
-    pub fn prices(_env: Env, _asset: Asset, _records: u32) -> Option<Vec<PriceData>> {
-        None
+    /// The last `records` recorded quotes, newest first, at most `HISTORY_LEN`. `None` when
+    /// none are recorded or `records` is 0.
+    pub fn prices(env: Env, asset: Asset, records: u32) -> Option<Vec<PriceData>> {
+        let history = load_history(&env, &asset);
+        let n = history.len();
+        if records == 0 || n == 0 {
+            return None;
+        }
+        let mut out = Vec::new(&env);
+        for i in 0..records.min(n) {
+            out.push_back(history.get_unchecked(n - 1 - i));
+        }
+        Some(out)
     }
 
     /// The median of fresh upstream prices, bounded by the asset's policy when it has one.
@@ -445,6 +471,7 @@ fn keep_alive(env: &Env, asset: &Asset) {
         DataKey::Anchor(asset.clone()),
         DataKey::Gate(asset.clone()),
         DataKey::Evidence(asset.clone()),
+        DataKey::History(asset.clone()),
     ] {
         if persistent.has(&key) {
             persistent.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
@@ -493,6 +520,29 @@ fn store_anchor(env: &Env, asset: &Asset, price: i128) {
     env.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn load_history(env: &Env, asset: &Asset) -> Vec<PriceData> {
+    env.storage()
+        .persistent()
+        .get(&DataKey::History(asset.clone()))
+        .unwrap_or(Vec::new(env))
+}
+
+/// Oldest first. Pokes are at least `MIN_POKE_SECS` apart, so timestamps strictly increase.
+/// The caller extends the entry's TTL through `keep_alive`.
+fn record_history(env: &Env, asset: &Asset, price: i128) {
+    let mut history = load_history(env, asset);
+    if history.len() >= HISTORY_LEN {
+        history.pop_front();
+    }
+    history.push_back(PriceData {
+        price,
+        timestamp: env.ledger().timestamp(),
+    });
+    env.storage()
+        .persistent()
+        .set(&DataKey::History(asset.clone()), &history);
 }
 
 fn load_config(env: &Env) -> Config {

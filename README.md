@@ -86,7 +86,7 @@ The fourth row is the reason the clamp exists: a median cannot help when several
 
 ## Interface
 
-Implements the SEP-40 read interface: `base`, `assets`, `decimals`, `resolution`, `price`, `prices`, `lastprice`. `price` and `prices` (historical lookups) currently return `None`; Blend only calls `lastprice` and `decimals`.
+Implements the SEP-40 read interface: `base`, `assets`, `decimals`, `resolution`, `price`, `prices`, `lastprice`. `price` and `prices` read a bounded history of the last 64 quotes the keeper poked, never read by `lastprice` ([ADR 0007](docs/adr/0007-bounded-price-history.md)); Blend only calls `lastprice` and `decimals`.
 
 Admin: `set_sources(asset, Vec<(upstream_oracle, upstream_asset)>)`, `set_policy(asset, policy)`, `seed_anchor(asset)`, `set_keeper(address)`, `set_gate(asset, gate)`. Keeper (the admin until `set_keeper` is called): `poke(asset)`, `publish_evidence(asset, up_cost, up_exposure, down_cost, down_exposure)`. Views: `sources`, `config`, `policy`, `anchor`, `keeper`, `gate`, `evidence`, `effective_policy` (the policy after the gate), `raw_price` (the median before any clamp), and `status` (the seven of these a keeper reads, as one tuple: `policy`, `effective_policy`, `anchor`, `raw_price`, `lastprice`, `gate`, `evidence`).
 

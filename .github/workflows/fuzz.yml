@@ -15,6 +15,9 @@ on:
       stateful:
         description: Random operation sequences against the contract
         default: '250'
+      history:
+        description: Poke sequences against the price history (each wraps it up to twice)
+        default: '32'
       fuzz_secs:
         description: Seconds per cargo-fuzz target
         default: '600'
@@ -31,6 +34,7 @@ jobs:
         env:
           PROPTEST_CASES: ${{ github.event.inputs.cases || '20000' }}
           DAMPER_FUZZ_STATEFUL_CASES: ${{ github.event.inputs.stateful || '250' }}
+          DAMPER_FUZZ_HISTORY_CASES: ${{ github.event.inputs.history || '32' }}
         run: cargo test fuzz
       - name: Keep any failing case
         if: failure()
