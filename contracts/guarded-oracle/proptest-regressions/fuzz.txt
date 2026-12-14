@@ -11,3 +11,4 @@ cc 152a6bf5c51fc5331940c4854706f20c45a7f254c8526acd1e678607f194147d # shrinks to
 cc 9fc83a75f6f7e28668e0cf52575d3aa362a6d65385b1dd78c33a028095630051 # shrinks to ops = [SetGate(Gate { tight_up_bps_per_hour: 4294967295, tight_down_bps_per_hour: 0, min_cost_ratio_bps: 1, max_evidence_age: 1 })]
 cc fd163bec82489c066e85053cc1d7ae9c88b2cdc849a439830f0ed745137226e5 # shrinks to cost = 1, exposure = -11050999185533205490496707178220584, ratio = 15396
 cc c106e851d908d86ea524d79c5df068c043a159bc1501ca35252ed254e6d12ced # shrinks to ops = [Advance(1), Poke]
+cc 1850bce027c1175901a4ea4fb184e4ee55aa6fa58200b17930128611ab7298a7 # shrinks to (cur, new) = (Policy { up_bps_per_hour: 4294967295, down_bps_per_hour: 4294967295, window_secs: 1 }, Policy { up_bps_per_hour: 0, down_bps_per_hour: 4294967295, window_secs: 1 }), price = 542364590531, anchor = 1, elapsed = 0
