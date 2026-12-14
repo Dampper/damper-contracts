@@ -1019,3 +1019,527 @@ mod history {
         std::println!("lastprice:        {:?}", s.env.cost_estimate().resources());
     }
 }
+
+// ---------------------------------------------------------------- control: admin transfer and delay (issues #5, #6)
+
+mod control {
+    use super::{feed, setup, MockFeedClient, Setup, NOW};
+    use crate::{
+        AdminChanged, AdminProposed, AnchorSeeded, Change, ChangeApplied, ChangeCancelled,
+        ChangeQueued, ChangeValue, DelaySet, Gate, OracleError, Pending, Policy, PolicySet,
+        DEFAULT_DELAY_SECS, MAX_DELAY_SECS, UNBOUNDED,
+    };
+    use soroban_sdk::{
+        testutils::{Address as _, Events as _, Ledger, MockAuth, MockAuthInvoke},
+        vec, Address, Event, IntoVal,
+    };
+
+    const DAY: u64 = DEFAULT_DELAY_SECS;
+
+    fn collateral() -> Policy {
+        Policy {
+            up_bps_per_hour: 500,
+            down_bps_per_hour: UNBOUNDED,
+            window_secs: 3600,
+        }
+    }
+
+    fn gate() -> Gate {
+        Gate {
+            tight_up_bps_per_hour: 100,
+            tight_down_bps_per_hour: 100,
+            min_cost_ratio_bps: 15_000,
+            max_evidence_age: 3600,
+        }
+    }
+
+    /// A fully configured asset, set up the way the operator page does it: every step is a
+    /// first-time setting, so none of it waits.
+    fn armed() -> (Setup<'static>, MockFeedClient<'static>) {
+        let s = setup(1);
+        let f = feed(&s.env, 7);
+        f.set(&s.asset, &10_000_000, &NOW);
+        s.oracle.set_sources(
+            &s.asset,
+            &vec![&s.env, (f.address.clone(), s.asset.clone())],
+        );
+        s.oracle.set_policy(&s.asset, &collateral());
+        s.oracle.set_gate(&s.asset, &gate());
+        s.oracle.seed_anchor(&s.asset);
+        (s, f)
+    }
+
+    fn events(s: &Setup, expected: &[&dyn Fn(&Setup) -> soroban_sdk::xdr::ContractEvent]) {
+        let want: std::vec::Vec<_> = expected.iter().map(|e| e(s)).collect();
+        assert_eq!(s.env.events().all().events().to_vec(), want);
+    }
+
+    fn ev<E: Event>(e: E) -> impl Fn(&Setup) -> soroban_sdk::xdr::ContractEvent {
+        move |s: &Setup| e.to_xdr(&s.env, &s.oracle.address)
+    }
+
+    fn err(e: OracleError) -> soroban_sdk::Error {
+        soroban_sdk::Error::from_contract_error(e as u32)
+    }
+
+    fn at(s: &Setup, t: u64) {
+        s.env.ledger().set_timestamp(t);
+    }
+
+    // ---- admin transfer
+
+    #[test]
+    fn transferring_admin_takes_a_proposal_and_an_acceptance() {
+        let (s, _) = armed();
+        let old = s.oracle.config().admin;
+        let new = Address::generate(&s.env);
+
+        s.oracle.propose_admin(&new);
+        assert_eq!(s.env.auths()[0].0, old, "only the admin can propose");
+        events(
+            &s,
+            &[&ev(AdminProposed {
+                current: old.clone(),
+                proposed: new.clone(),
+            })],
+        );
+        assert_eq!(s.oracle.pending_admin(), Some(new.clone()));
+        assert_eq!(
+            s.oracle.config().admin,
+            old,
+            "nothing changes until it is accepted"
+        );
+
+        s.oracle.accept_admin();
+        assert_eq!(
+            s.env.auths()[0].0,
+            new,
+            "only the proposed address can accept"
+        );
+        events(
+            &s,
+            &[&ev(AdminChanged {
+                from: old.clone(),
+                to: new.clone(),
+            })],
+        );
+        assert_eq!(s.oracle.config().admin, new);
+        assert_eq!(s.oracle.pending_admin(), None);
+
+        // and from now on the new admin is the one who signs
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                up_bps_per_hour: 400,
+                ..collateral()
+            },
+        );
+        assert_eq!(s.env.auths()[0].0, new);
+    }
+
+    #[test]
+    fn nobody_but_the_proposed_address_can_accept() {
+        let (s, _) = armed();
+        let old = s.oracle.config().admin;
+        let (proposed, stranger) = (Address::generate(&s.env), Address::generate(&s.env));
+        s.oracle.propose_admin(&proposed);
+
+        s.env.mock_auths(&[MockAuth {
+            address: &stranger,
+            invoke: &MockAuthInvoke {
+                contract: &s.oracle.address,
+                fn_name: "accept_admin",
+                args: ().into_val(&s.env),
+                sub_invokes: &[],
+            },
+        }]);
+        assert!(s.oracle.try_accept_admin().is_err());
+        s.env.mock_all_auths();
+        assert_eq!(s.oracle.config().admin, old);
+        assert_eq!(s.oracle.pending_admin(), Some(proposed));
+    }
+
+    #[test]
+    fn a_new_proposal_replaces_the_old_one() {
+        let (s, _) = armed();
+        let (first, second) = (Address::generate(&s.env), Address::generate(&s.env));
+        s.oracle.propose_admin(&first);
+        s.oracle.propose_admin(&second);
+        assert_eq!(s.oracle.pending_admin(), Some(second.clone()));
+        s.oracle.accept_admin();
+        assert_eq!(s.env.auths()[0].0, second);
+        assert_eq!(s.oracle.config().admin, second);
+    }
+
+    #[test]
+    fn accepting_with_nothing_proposed_fails() {
+        let (s, _) = armed();
+        assert_eq!(
+            s.oracle.try_accept_admin(),
+            Err(Ok(err(OracleError::NoPendingAdmin)))
+        );
+    }
+
+    // ---- what waits and what does not
+
+    #[test]
+    fn first_time_setup_applies_at_once() {
+        let (s, _) = armed();
+        assert_eq!(s.oracle.delay(), DAY);
+        assert_eq!(s.oracle.policy(&s.asset), Some(collateral()));
+        assert_eq!(s.oracle.gate(&s.asset), Some(gate()));
+        assert!(s.oracle.anchor(&s.asset).is_some());
+        for c in [
+            Change::Sources(s.asset.clone()),
+            Change::Policy(s.asset.clone()),
+            Change::Gate(s.asset.clone()),
+            Change::Anchor(s.asset.clone()),
+        ] {
+            assert_eq!(s.oracle.pending_change(&c), None);
+        }
+    }
+
+    #[test]
+    fn tightening_applies_at_once() {
+        let (s, _) = armed();
+        let slower = Policy {
+            up_bps_per_hour: 200,
+            window_secs: 1800,
+            ..collateral()
+        };
+        s.oracle.set_policy(&s.asset, &slower);
+        assert_eq!(s.oracle.policy(&s.asset), Some(slower));
+
+        let stricter = Gate {
+            tight_up_bps_per_hour: 50,
+            min_cost_ratio_bps: 20_000,
+            max_evidence_age: 600,
+            ..gate()
+        };
+        s.oracle.set_gate(&s.asset, &stricter);
+        assert_eq!(s.oracle.gate(&s.asset), Some(stricter));
+        assert_eq!(
+            s.oracle.pending_change(&Change::Policy(s.asset.clone())),
+            None
+        );
+        assert_eq!(
+            s.oracle.pending_change(&Change::Gate(s.asset.clone())),
+            None
+        );
+    }
+
+    #[test]
+    fn loosening_a_policy_waits_out_the_delay() {
+        let (s, _) = armed();
+        let faster = Policy {
+            up_bps_per_hour: 5_000,
+            ..collateral()
+        };
+        let change = Change::Policy(s.asset.clone());
+
+        s.oracle.set_policy(&s.asset, &faster);
+        events(
+            &s,
+            &[&ev(ChangeQueued {
+                change: change.clone(),
+                value: ChangeValue::Policy(faster.clone()),
+                eta: NOW + DAY,
+            })],
+        );
+        assert_eq!(
+            s.oracle.policy(&s.asset),
+            Some(collateral()),
+            "a pool sees no change yet"
+        );
+        assert_eq!(
+            s.oracle.pending_change(&change),
+            Some(Pending {
+                value: ChangeValue::Policy(faster.clone()),
+                eta: NOW + DAY
+            })
+        );
+
+        at(&s, NOW + DAY - 1);
+        assert_eq!(
+            s.oracle.try_apply_change(&change),
+            Err(Ok(err(OracleError::TooEarly)))
+        );
+        assert_eq!(s.oracle.policy(&s.asset), Some(collateral()));
+
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&change);
+        events(
+            &s,
+            &[
+                &ev(ChangeApplied {
+                    change: change.clone(),
+                }),
+                &ev(PolicySet {
+                    asset: s.asset.clone(),
+                    up_bps_per_hour: 5_000,
+                    down_bps_per_hour: UNBOUNDED,
+                    window_secs: 3600,
+                }),
+            ],
+        );
+        assert_eq!(s.oracle.policy(&s.asset), Some(faster));
+        assert_eq!(s.oracle.pending_change(&change), None);
+    }
+
+    #[test]
+    fn binding_a_free_direction_waits_even_though_it_looks_stricter() {
+        // for collateral a bounded downside would stop a real crash reaching liquidations
+        let (s, _) = armed();
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                down_bps_per_hour: 100,
+                ..collateral()
+            },
+        );
+        assert_eq!(s.oracle.policy(&s.asset), Some(collateral()));
+        assert!(s
+            .oracle
+            .pending_change(&Change::Policy(s.asset.clone()))
+            .is_some());
+    }
+
+    #[test]
+    fn a_longer_window_waits() {
+        let (s, _) = armed();
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                window_secs: 7200,
+                ..collateral()
+            },
+        );
+        assert_eq!(s.oracle.policy(&s.asset), Some(collateral()));
+        assert!(s
+            .oracle
+            .pending_change(&Change::Policy(s.asset.clone()))
+            .is_some());
+    }
+
+    #[test]
+    fn loosening_a_gate_waits() {
+        let (s, _) = armed();
+        let lax = Gate {
+            min_cost_ratio_bps: 10_000,
+            ..gate()
+        };
+        s.oracle.set_gate(&s.asset, &lax);
+        assert_eq!(s.oracle.gate(&s.asset), Some(gate()));
+        assert_eq!(
+            s.oracle.pending_change(&Change::Gate(s.asset.clone())),
+            Some(Pending {
+                value: ChangeValue::Gate(lax),
+                eta: NOW + DAY
+            })
+        );
+    }
+
+    #[test]
+    fn replacing_sources_waits_and_rejects_bad_feeds_up_front() {
+        let (s, f) = armed();
+        let other = feed(&s.env, 7);
+        let feeds = vec![&s.env, (other.address.clone(), s.asset.clone())];
+        s.oracle.set_sources(&s.asset, &feeds);
+        assert_eq!(s.oracle.sources(&s.asset).get(0).unwrap().oracle, f.address);
+        assert_eq!(
+            s.oracle.pending_change(&Change::Sources(s.asset.clone())),
+            Some(Pending {
+                value: ChangeValue::Sources(feeds),
+                eta: NOW + DAY
+            })
+        );
+
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&Change::Sources(s.asset.clone()));
+        assert_eq!(
+            s.oracle.sources(&s.asset).get(0).unwrap().oracle,
+            other.address
+        );
+
+        // invalid feeds are refused when they are queued, not a day later
+        assert_eq!(
+            s.oracle.try_set_sources(&s.asset, &vec![&s.env]),
+            Err(Ok(err(OracleError::NoSources)))
+        );
+    }
+
+    #[test]
+    fn re_seeding_waits_and_sets_exactly_the_price_it_announced() {
+        let (s, f) = armed();
+        f.set(&s.asset, &12_000_000, &NOW);
+        s.oracle.seed_anchor(&s.asset);
+        events(
+            &s,
+            &[&ev(ChangeQueued {
+                change: Change::Anchor(s.asset.clone()),
+                value: ChangeValue::Anchor(12_000_000),
+                eta: NOW + DAY,
+            })],
+        );
+        assert_eq!(s.oracle.anchor(&s.asset).unwrap().price, 10_000_000);
+
+        // the market moves during the delay; the announced price is what gets set
+        at(&s, NOW + DAY);
+        f.set(&s.asset, &50_000_000, &(NOW + DAY));
+        s.oracle.apply_change(&Change::Anchor(s.asset.clone()));
+        events(
+            &s,
+            &[
+                &ev(ChangeApplied {
+                    change: Change::Anchor(s.asset.clone()),
+                }),
+                &ev(AnchorSeeded {
+                    asset: s.asset.clone(),
+                    price: 12_000_000,
+                }),
+            ],
+        );
+        let anchor = s.oracle.anchor(&s.asset).unwrap();
+        assert_eq!((anchor.price, anchor.timestamp), (12_000_000, NOW + DAY));
+    }
+
+    #[test]
+    fn a_cancelled_change_is_gone() {
+        let (s, _) = armed();
+        let change = Change::Policy(s.asset.clone());
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                up_bps_per_hour: 5_000,
+                ..collateral()
+            },
+        );
+        s.oracle.cancel_change(&change);
+        events(
+            &s,
+            &[&ev(ChangeCancelled {
+                change: change.clone(),
+            })],
+        );
+        assert_eq!(s.oracle.pending_change(&change), None);
+
+        at(&s, NOW + DAY);
+        assert_eq!(
+            s.oracle.try_apply_change(&change),
+            Err(Ok(err(OracleError::NotQueued)))
+        );
+        assert_eq!(
+            s.oracle.try_cancel_change(&change),
+            Err(Ok(err(OracleError::NotQueued)))
+        );
+        assert_eq!(s.oracle.policy(&s.asset), Some(collateral()));
+    }
+
+    #[test]
+    fn queueing_again_replaces_the_value_and_restarts_the_delay() {
+        let (s, _) = armed();
+        let change = Change::Policy(s.asset.clone());
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                up_bps_per_hour: 5_000,
+                ..collateral()
+            },
+        );
+        at(&s, NOW + 3600);
+        let second = Policy {
+            up_bps_per_hour: 800,
+            ..collateral()
+        };
+        s.oracle.set_policy(&s.asset, &second);
+        assert_eq!(
+            s.oracle.pending_change(&change),
+            Some(Pending {
+                value: ChangeValue::Policy(second),
+                eta: NOW + 3600 + DAY
+            })
+        );
+        at(&s, NOW + DAY);
+        assert_eq!(
+            s.oracle.try_apply_change(&change),
+            Err(Ok(err(OracleError::TooEarly)))
+        );
+    }
+
+    // ---- the delay itself
+
+    #[test]
+    fn lengthening_the_delay_applies_at_once_and_shortening_it_waits() {
+        let (s, _) = armed();
+        s.oracle.set_delay(&(2 * DAY));
+        events(&s, &[&ev(DelaySet { secs: 2 * DAY })]);
+        assert_eq!(s.oracle.delay(), 2 * DAY);
+
+        s.oracle.set_delay(&3600);
+        assert_eq!(
+            s.oracle.delay(),
+            2 * DAY,
+            "shortening waits out the current delay"
+        );
+        assert_eq!(
+            s.oracle.pending_change(&Change::Delay),
+            Some(Pending {
+                value: ChangeValue::Delay(3600),
+                eta: NOW + 2 * DAY
+            })
+        );
+
+        assert_eq!(
+            s.oracle.try_set_delay(&(MAX_DELAY_SECS + 1)),
+            Err(Ok(err(OracleError::InvalidDelay)))
+        );
+        s.oracle.set_delay(&MAX_DELAY_SECS);
+        assert_eq!(s.oracle.delay(), MAX_DELAY_SECS);
+    }
+
+    #[test]
+    fn with_no_delay_every_change_applies_at_once() {
+        let (s, _) = armed();
+        s.oracle.set_delay(&0);
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&Change::Delay);
+        assert_eq!(s.oracle.delay(), 0);
+
+        let faster = Policy {
+            up_bps_per_hour: 5_000,
+            ..collateral()
+        };
+        s.oracle.set_policy(&s.asset, &faster);
+        assert_eq!(s.oracle.policy(&s.asset), Some(faster));
+        assert_eq!(
+            s.oracle.pending_change(&Change::Policy(s.asset.clone())),
+            None
+        );
+    }
+
+    #[test]
+    fn a_new_admin_inherits_queued_changes_but_not_a_shortcut() {
+        let (s, _) = armed();
+        let change = Change::Policy(s.asset.clone());
+        s.oracle.set_policy(
+            &s.asset,
+            &Policy {
+                up_bps_per_hour: 5_000,
+                ..collateral()
+            },
+        );
+
+        let new = Address::generate(&s.env);
+        s.oracle.propose_admin(&new);
+        s.oracle.accept_admin();
+
+        assert_eq!(
+            s.oracle.try_apply_change(&change),
+            Err(Ok(err(OracleError::TooEarly)))
+        );
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&change);
+        assert_eq!(s.env.auths()[0].0, new);
+        assert_eq!(s.oracle.policy(&s.asset).unwrap().up_bps_per_hour, 5_000);
+    }
+}

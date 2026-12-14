@@ -54,6 +54,13 @@ When `cargo-fuzz` finds a crash it writes the input to `fuzz/artifacts/<target>/
 
 **The price history** (`price`, `prices`, [ADR 0007](adr/0007-bounded-price-history.md)), through enough pokes to wrap the buffer twice, with gaps either side of the minimum interval: `prices` is newest first, strictly ordered and never longer than `HISTORY_LEN`, and both lookups agree with a plain model of "remember the last 64 moves", including lookups before, between and after the records. Each case pokes the contract up to 136 times, so this test has its own case count (`DAMPER_FUZZ_HISTORY_CASES`, default 4, 32 in the weekly run) and a shrink limit of two minutes, so a failure is reported instead of shrinking past the workflow's timeout.
 
+**What may skip the delay** (`policy_no_looser`, `gate_no_looser`, [ADR 0008](adr/0008-admin-transfer-and-delayed-loosening.md)). These rules decide which admin changes apply at once, so they are tested against what the clamp actually does, not against a second copy of themselves:
+
+- under a policy change judged no looser, the quote lies between the anchor and the quote under the current policy, for every price, anchor and elapsed time;
+- under such a change, a price on a side the current policy leaves free still passes through untouched, so no change that skips the delay can stop a real crash reaching liquidations;
+- every change that only slows bounded directions, keeps free ones free and shortens the window is recognised as no looser, so tightening is never held up;
+- under a gate change judged no looser, the effective policy is no faster in either direction, for every policy, evidence and time.
+
 **The median and decimals:** the median is the middle value in any order; one wild feed out of three cannot move it (the YieldBlox shape); rescaling decimals never panics and is lossless going up.
 
 ## What the stateful test checks
@@ -66,6 +73,7 @@ It deploys the oracle with three feeds, a collateral policy and a seeded anchor,
 - the effective policy is never looser than the policy, and equals it when there is no gate;
 - every state-changing call succeeds exactly when its inputs are valid, and a failed call changes nothing;
 - `poke` is a no-op inside the minimum interval, and otherwise moves the anchor to exactly the quote a pool was reading.
+- a valid policy, gate, re-seed or delay change either took effect (when it only tightens, or there was nothing before) or changed nothing and is queued with exactly its value until a delay from now; applying succeeds exactly when something is queued and its time has come, and sets exactly the queued value; cancelling clears it. The sequences start from a one-hour delay, reached the honest way (a shorter delay queued a day earlier and then applied), and include steps of exactly that hour.
 - the history is bounded, newest first and strictly ordered, each record is found by its own timestamp, and a poke that moves the anchor records exactly that quote, once, while one that does not leaves the history unchanged.
 
 ## Checking the tests themselves
@@ -90,6 +98,8 @@ A passing test only means something if it can fail. When adding a protection, br
 | **Nothing to take counted as "not uneconomic"** | **fuzz only** |
 | **A policy with a zero window accepted** | **fuzz only** |
 | Quote allowed to reach zero | not detectable: the floor of 1 is dead code for a positive price, and the contract only passes positive prices |
+
+The admin transfer and delay got the same treatment: eight deliberate bugs (binding a free direction counted as tightening, the window ignored, a lower cost ratio counted as tightening, `apply_change` ignoring the delay, `accept_admin` not requiring the proposed address's signature, re-seeding, shortening the delay and replacing sources applying at once) were each caught by the unit tests. The first one, binding a free direction, was missed by the property tests at first, because it makes quotes *more* cautious and the property only checked the other way; the property that a change skipping the delay never blocks a move the current policy lets through was added for it, and catches it.
 
 The price history got the same treatment when it was added: five deliberate bugs (the bound off by one, `poke` not recording, `prices` oldest first, `price` falling back to the oldest record instead of `None`, and recording the raw median instead of the clamped quote) were each caught by the unit tests, and the off-by-one bound by the model property test as well, which reported it in under three minutes.
 

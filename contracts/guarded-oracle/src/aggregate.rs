@@ -148,3 +148,30 @@ pub fn effective_policy(
         window_secs: policy.window_secs,
     }
 }
+
+/// True when moving from `current` to `new` can only make quotes more cautious, so the change
+/// can apply at once (ADR 0008): a bounded direction may only get slower, a free direction must
+/// stay free, and the window may only shrink. Binding a free direction is *not* counted as
+/// tightening: for a collateral asset that would stop a real crash reaching liquidations.
+pub fn policy_no_looser(current: &Policy, new: &Policy) -> bool {
+    let direction = |cur: u32, new: u32| {
+        if cur == UNBOUNDED {
+            new == UNBOUNDED
+        } else {
+            new <= cur
+        }
+    };
+    direction(current.up_bps_per_hour, new.up_bps_per_hour)
+        && direction(current.down_bps_per_hour, new.down_bps_per_hour)
+        && new.window_secs <= current.window_secs
+}
+
+/// True when `new` can only make the gate fall back to its tight rates more often, or to
+/// slower ones: slower tight rates, a higher required cost ratio, or a shorter evidence life.
+/// The gate never bounds a free direction, so none of these can block a real move.
+pub fn gate_no_looser(current: &Gate, new: &Gate) -> bool {
+    new.tight_up_bps_per_hour <= current.tight_up_bps_per_hour
+        && new.tight_down_bps_per_hour <= current.tight_down_bps_per_hour
+        && new.min_cost_ratio_bps >= current.min_cost_ratio_bps
+        && new.max_evidence_age <= current.max_evidence_age
+}

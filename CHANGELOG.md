@@ -13,6 +13,8 @@ All notable changes to this repository are listed here. The format follows [Keep
 - Property tests and a stateful fuzz test (`proptest`): the clamp, the gate, the median and the decimals are checked for every input, and the deployed contract's invariants are checked after every step of random operation sequences. A weekly workflow runs a deeper search.
 - `cargo-fuzz` targets for the clamp, the gate and `effective_policy`: coverage-guided fuzzing of the same functions, alongside the property tests' random sampling, run weekly. The reference arithmetic the property tests check against moved to `src/reference.rs` so both use the one copy (ADR 0006).
 - Historical SEP-40 lookups: `price(asset, timestamp)` returns the quote in force at a time and `prices(asset, records)` the newest records, from a history of the last 64 quotes each `poke` records. `lastprice` does not read it (ADR 0007).
+- Two-step admin transfer: `propose_admin(new)`, then `accept_admin()` signed by `new`, with `admin_proposed` and `admin_changed` events.
+- A delay on every change that would loosen an asset's protection: replacing sources, a policy or gate change that is not strictly tighter (binding a free direction counts as loosening), re-seeding an anchor, and shortening the delay are queued with their exact value, announced in a `change_queued` event, and applied with `apply_change` no sooner than the delay (24 hours by default, at most 30 days). `cancel_change` drops a queued change; `pending_change` shows it. Setting up a new asset and tightening apply at once, so the constructor and the operator page's setup are unchanged (ADR 0008).
 
 ### Changed
 

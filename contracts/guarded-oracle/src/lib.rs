@@ -29,11 +29,12 @@ use soroban_sdk::{
 };
 
 pub use events::{
-    AnchorSeeded, EvidencePublished, GateSet, KeeperSet, Poked, PolicySet, SourcesSet,
+    AdminChanged, AdminProposed, AnchorSeeded, ChangeApplied, ChangeCancelled, ChangeQueued,
+    DelaySet, EvidencePublished, GateSet, KeeperSet, Poked, PolicySet, SourcesSet,
 };
 pub use types::{
-    Anchor, Asset, AssetStatus, Config, Evidence, Gate, OracleError, Policy, PriceData, Source,
-    UNBOUNDED, UNLIMITED,
+    Anchor, Asset, AssetStatus, Change, ChangeValue, Config, Evidence, Gate, OracleError, Pending,
+    Policy, PriceData, Source, UNBOUNDED, UNLIMITED,
 };
 
 pub const MAX_SOURCES: u32 = 7;
@@ -47,6 +48,13 @@ const MAX_WINDOW_SECS: u64 = 7 * 24 * 3600;
 /// Most quotes `price` and `prices` remember per asset (ADR 0007). One is recorded per poke
 /// that moves the anchor, so this is at least `HISTORY_LEN * MIN_POKE_SECS` of history.
 pub const HISTORY_LEN: u32 = 64;
+
+/// How long a change that loosens protection waits before it can be applied, until the admin
+/// sets another (ADR 0008).
+pub const DEFAULT_DELAY_SECS: u64 = 24 * 3600;
+/// The longest delay the admin can set, so a mistaken or hostile value cannot freeze the
+/// configuration for good.
+pub const MAX_DELAY_SECS: u64 = 30 * 24 * 3600;
 
 pub(crate) const DAY_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
@@ -71,6 +79,9 @@ pub(crate) enum DataKey {
     Evidence(Asset),
     Keeper,
     History(Asset),
+    PendingAdmin,
+    Delay,
+    Pending(Change),
 }
 
 #[contract]
@@ -111,55 +122,21 @@ impl GuardedOracle {
 
     // ---------------------------------------------------------------- admin
 
-    /// Replace the upstream feeds for `asset`. Each entry is (upstream oracle, the
-    /// upstream's identifier for this asset). Upstream decimals are read and cached here.
+    /// Set the upstream feeds for `asset`. Each entry is (upstream oracle, the upstream's
+    /// identifier for this asset). Upstream decimals are read and cached when the feeds take
+    /// effect. An asset's first feeds apply at once; replacing feeds is queued behind the delay.
     pub fn set_sources(env: Env, asset: Asset, feeds: Vec<(Address, Asset)>) {
-        let config = load_config(&env);
-        config.admin.require_auth();
-
-        if feeds.is_empty() {
-            panic_with_error!(&env, OracleError::NoSources);
-        }
-        if feeds.len() > MAX_SOURCES {
-            panic_with_error!(&env, OracleError::TooManySources);
-        }
-        if feeds.len() < config.min_sources {
-            panic_with_error!(&env, OracleError::InvalidConfig);
-        }
-
-        let mut sources = Vec::new(&env);
-        for (oracle, upstream_asset) in feeds.iter() {
-            let decimals = UpstreamClient::new(&env, &oracle).decimals();
-            if decimals > MAX_DECIMALS {
-                panic_with_error!(&env, OracleError::DecimalsOutOfRange);
-            }
-            sources.push_back(Source {
-                oracle,
-                asset: upstream_asset,
-                decimals,
-            });
-        }
-
-        let key = DataKey::Sources(asset.clone());
-        env.storage().persistent().set(&key, &sources);
-        env.storage()
+        load_config(&env).admin.require_auth();
+        if env
+            .storage()
             .persistent()
-            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
-
-        events::SourcesSet {
-            asset: asset.clone(),
-            count: sources.len(),
+            .has(&DataKey::Sources(asset.clone()))
+        {
+            build_sources(&env, &feeds); // reject bad feeds now, not when the change is applied
+            queue(&env, Change::Sources(asset), ChangeValue::Sources(feeds));
+        } else {
+            write_sources(&env, &asset, &feeds);
         }
-        .publish(&env);
-
-        let mut assets: Vec<Asset> = env.storage().instance().get(&DataKey::Assets).unwrap();
-        if !assets.contains(&asset) {
-            assets.push_back(asset);
-            env.storage().instance().set(&DataKey::Assets, &assets);
-        }
-        env.storage()
-            .instance()
-            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
     }
 
     pub fn sources(env: Env, asset: Asset) -> Vec<Source> {
@@ -169,44 +146,41 @@ impl GuardedOracle {
             .unwrap_or(Vec::new(&env))
     }
 
-    /// Set how fast the quote for `asset` may move away from its anchor. After this the
-    /// asset returns no price until an anchor exists (`seed_anchor`).
+    /// Set how fast the quote for `asset` may move away from its anchor. A first policy leaves
+    /// the asset unquoted until an anchor exists (`seed_anchor`). A change that only tightens
+    /// applies at once; anything else is queued behind the delay (`aggregate::policy_no_looser`).
     pub fn set_policy(env: Env, asset: Asset, policy: Policy) {
         load_config(&env).admin.require_auth();
         if policy.window_secs == 0 || policy.window_secs > MAX_WINDOW_SECS {
             panic_with_error!(&env, OracleError::InvalidPolicy);
         }
-        events::PolicySet {
-            asset: asset.clone(),
-            up_bps_per_hour: policy.up_bps_per_hour,
-            down_bps_per_hour: policy.down_bps_per_hour,
-            window_secs: policy.window_secs,
+        match Self::policy(env.clone(), asset.clone()) {
+            Some(current) if !aggregate::policy_no_looser(&current, &policy) => {
+                queue(&env, Change::Policy(asset), ChangeValue::Policy(policy))
+            }
+            _ => write_policy(&env, &asset, &policy),
         }
-        .publish(&env);
-        let key = DataKey::Policy(asset);
-        env.storage().persistent().set(&key, &policy);
-        env.storage()
-            .persistent()
-            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
     }
 
     /// Admin: set the anchor for `asset` to the current unclamped median. This is the one
-    /// moment the clamp trusts the upstreams outright, so run it when the market is calm.
+    /// moment the clamp trusts the upstreams outright, so run it when the market is calm. A
+    /// first anchor applies at once; re-seeding bypasses the clamp, so it is queued behind the
+    /// delay with the exact price it will set, announced when it is queued.
     pub fn seed_anchor(env: Env, asset: Asset) {
         load_config(&env).admin.require_auth();
         let Some(p) = Self::raw_price(env.clone(), asset.clone()) else {
             panic_with_error!(&env, OracleError::NoPrice);
         };
-        store_anchor(&env, &asset, p.price);
-        events::AnchorSeeded {
-            asset,
-            price: p.price,
+        if load_anchor(&env, &asset).is_some() {
+            queue(&env, Change::Anchor(asset), ChangeValue::Anchor(p.price));
+        } else {
+            write_seed(&env, &asset, p.price);
         }
-        .publish(&env);
     }
 
     /// Admin: tie `asset`'s clamp rate to the keeper's market evidence (see `Gate`). Without a
-    /// gate the policy rate always applies.
+    /// gate the policy rate always applies. A first gate, or a change that only tightens one,
+    /// applies at once; anything else is queued behind the delay (`aggregate::gate_no_looser`).
     pub fn set_gate(env: Env, asset: Asset, gate: Gate) {
         load_config(&env).admin.require_auth();
         if gate.min_cost_ratio_bps == 0
@@ -215,19 +189,12 @@ impl GuardedOracle {
         {
             panic_with_error!(&env, OracleError::InvalidGate);
         }
-        events::GateSet {
-            asset: asset.clone(),
-            tight_up_bps_per_hour: gate.tight_up_bps_per_hour,
-            tight_down_bps_per_hour: gate.tight_down_bps_per_hour,
-            min_cost_ratio_bps: gate.min_cost_ratio_bps,
-            max_evidence_age: gate.max_evidence_age,
+        match Self::gate(env.clone(), asset.clone()) {
+            Some(current) if !aggregate::gate_no_looser(&current, &gate) => {
+                queue(&env, Change::Gate(asset), ChangeValue::Gate(gate))
+            }
+            _ => write_gate(&env, &asset, &gate),
         }
-        .publish(&env);
-        let key = DataKey::Gate(asset);
-        env.storage().persistent().set(&key, &gate);
-        env.storage()
-            .persistent()
-            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
     }
 
     /// Keeper only: report what it costs to move `asset`'s price and what that would let an
@@ -280,6 +247,96 @@ impl GuardedOracle {
     pub fn effective_policy(env: Env, asset: Asset) -> Option<Policy> {
         let policy = Self::policy(env.clone(), asset.clone())?;
         Some(apply_gate(&env, &asset, policy))
+    }
+
+    // ---------------------------------------------------------------- control (ADR 0008)
+
+    /// Admin: propose handing control to `new`. Nothing changes until `new` calls
+    /// `accept_admin`, so a mistyped address cannot lock the oracle. A newer proposal replaces
+    /// this one; proposing the current admin withdraws it in effect.
+    pub fn propose_admin(env: Env, new: Address) {
+        let config = load_config(&env);
+        config.admin.require_auth();
+        env.storage().instance().set(&DataKey::PendingAdmin, &new);
+        events::AdminProposed {
+            current: config.admin,
+            proposed: new,
+        }
+        .publish(&env);
+    }
+
+    /// The proposed address takes control. Changes already queued stay queued: the new admin
+    /// can apply or cancel them, but cannot skip their delay.
+    pub fn accept_admin(env: Env) {
+        let Some(new) = Self::pending_admin(env.clone()) else {
+            panic_with_error!(&env, OracleError::NoPendingAdmin);
+        };
+        new.require_auth();
+        let mut config = load_config(&env);
+        let old = config.admin;
+        config.admin = new.clone();
+        env.storage().instance().set(&DataKey::Config, &config);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+        events::AdminChanged { from: old, to: new }.publish(&env);
+    }
+
+    pub fn pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
+    }
+
+    /// Seconds a loosening change waits before `apply_change` accepts it.
+    pub fn delay(env: Env) -> u64 {
+        load_delay(&env)
+    }
+
+    /// Admin: set the delay, at most `MAX_DELAY_SECS`. Lengthening it applies at once;
+    /// shortening it is itself queued behind the current delay.
+    pub fn set_delay(env: Env, secs: u64) {
+        load_config(&env).admin.require_auth();
+        if secs > MAX_DELAY_SECS {
+            panic_with_error!(&env, OracleError::InvalidDelay);
+        }
+        if secs >= load_delay(&env) {
+            write_delay(&env, secs);
+        } else {
+            queue(&env, Change::Delay, ChangeValue::Delay(secs));
+        }
+    }
+
+    /// The change queued for `change`, if any, with the time it can be applied.
+    pub fn pending_change(env: Env, change: Change) -> Option<Pending> {
+        env.storage().persistent().get(&DataKey::Pending(change))
+    }
+
+    /// Admin: apply a queued change once its delay has passed. It writes exactly the value
+    /// announced when it was queued.
+    pub fn apply_change(env: Env, change: Change) {
+        load_config(&env).admin.require_auth();
+        let Some(pending) = Self::pending_change(env.clone(), change.clone()) else {
+            panic_with_error!(&env, OracleError::NotQueued);
+        };
+        if env.ledger().timestamp() < pending.eta {
+            panic_with_error!(&env, OracleError::TooEarly);
+        }
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Pending(change.clone()));
+        events::ChangeApplied {
+            change: change.clone(),
+        }
+        .publish(&env);
+        write_change(&env, change, pending.value);
+    }
+
+    /// Admin: drop a queued change before it is applied.
+    pub fn cancel_change(env: Env, change: Change) {
+        load_config(&env).admin.require_auth();
+        let key = DataKey::Pending(change.clone());
+        if !env.storage().persistent().has(&key) {
+            panic_with_error!(&env, OracleError::NotQueued);
+        }
+        env.storage().persistent().remove(&key);
+        events::ChangeCancelled { change }.publish(&env);
     }
 
     /// Admin: set the address allowed to call `poke`. Until set, it is the admin.
@@ -520,6 +577,141 @@ fn store_anchor(env: &Env, asset: &Asset, price: i128) {
     env.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn load_delay(env: &Env) -> u64 {
+    env.storage()
+        .instance()
+        .get(&DataKey::Delay)
+        .unwrap_or(DEFAULT_DELAY_SECS)
+}
+
+/// Queue `value` for `change`, replacing anything already queued for it, or write it at once
+/// when the delay is zero.
+fn queue(env: &Env, change: Change, value: ChangeValue) {
+    let delay = load_delay(env);
+    if delay == 0 {
+        return write_change(env, change, value);
+    }
+    let eta = env.ledger().timestamp().saturating_add(delay);
+    let key = DataKey::Pending(change.clone());
+    env.storage().persistent().set(
+        &key,
+        &Pending {
+            value: value.clone(),
+            eta,
+        },
+    );
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    events::ChangeQueued { change, value, eta }.publish(env);
+}
+
+fn write_change(env: &Env, change: Change, value: ChangeValue) {
+    match (change, value) {
+        (Change::Sources(asset), ChangeValue::Sources(feeds)) => write_sources(env, &asset, &feeds),
+        (Change::Policy(asset), ChangeValue::Policy(policy)) => write_policy(env, &asset, &policy),
+        (Change::Gate(asset), ChangeValue::Gate(gate)) => write_gate(env, &asset, &gate),
+        (Change::Anchor(asset), ChangeValue::Anchor(price)) => write_seed(env, &asset, price),
+        (Change::Delay, ChangeValue::Delay(secs)) => write_delay(env, secs),
+        _ => unreachable!("queue only pairs a change with its own kind of value"),
+    }
+}
+
+/// Validated sources, with each upstream's decimals read now.
+fn build_sources(env: &Env, feeds: &Vec<(Address, Asset)>) -> Vec<Source> {
+    if feeds.is_empty() {
+        panic_with_error!(env, OracleError::NoSources);
+    }
+    if feeds.len() > MAX_SOURCES {
+        panic_with_error!(env, OracleError::TooManySources);
+    }
+    if feeds.len() < load_config(env).min_sources {
+        panic_with_error!(env, OracleError::InvalidConfig);
+    }
+    let mut sources = Vec::new(env);
+    for (oracle, upstream_asset) in feeds.iter() {
+        let decimals = UpstreamClient::new(env, &oracle).decimals();
+        if decimals > MAX_DECIMALS {
+            panic_with_error!(env, OracleError::DecimalsOutOfRange);
+        }
+        sources.push_back(Source {
+            oracle,
+            asset: upstream_asset,
+            decimals,
+        });
+    }
+    sources
+}
+
+fn write_sources(env: &Env, asset: &Asset, feeds: &Vec<(Address, Asset)>) {
+    let sources = build_sources(env, feeds);
+    let key = DataKey::Sources(asset.clone());
+    env.storage().persistent().set(&key, &sources);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+
+    events::SourcesSet {
+        asset: asset.clone(),
+        count: sources.len(),
+    }
+    .publish(env);
+
+    let mut assets: Vec<Asset> = env.storage().instance().get(&DataKey::Assets).unwrap();
+    if !assets.contains(asset) {
+        assets.push_back(asset.clone());
+        env.storage().instance().set(&DataKey::Assets, &assets);
+    }
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn write_policy(env: &Env, asset: &Asset, policy: &Policy) {
+    events::PolicySet {
+        asset: asset.clone(),
+        up_bps_per_hour: policy.up_bps_per_hour,
+        down_bps_per_hour: policy.down_bps_per_hour,
+        window_secs: policy.window_secs,
+    }
+    .publish(env);
+    let key = DataKey::Policy(asset.clone());
+    env.storage().persistent().set(&key, policy);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn write_gate(env: &Env, asset: &Asset, gate: &Gate) {
+    events::GateSet {
+        asset: asset.clone(),
+        tight_up_bps_per_hour: gate.tight_up_bps_per_hour,
+        tight_down_bps_per_hour: gate.tight_down_bps_per_hour,
+        min_cost_ratio_bps: gate.min_cost_ratio_bps,
+        max_evidence_age: gate.max_evidence_age,
+    }
+    .publish(env);
+    let key = DataKey::Gate(asset.clone());
+    env.storage().persistent().set(&key, gate);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn write_seed(env: &Env, asset: &Asset, price: i128) {
+    store_anchor(env, asset, price);
+    events::AnchorSeeded {
+        asset: asset.clone(),
+        price,
+    }
+    .publish(env);
+}
+
+fn write_delay(env: &Env, secs: u64) {
+    env.storage().instance().set(&DataKey::Delay, &secs);
+    events::DelaySet { secs }.publish(env);
 }
 
 fn load_history(env: &Env, asset: &Asset) -> Vec<PriceData> {

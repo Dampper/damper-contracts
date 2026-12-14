@@ -1,4 +1,4 @@
-use soroban_sdk::{contracterror, contracttype, Address, Symbol};
+use soroban_sdk::{contracterror, contracttype, Address, Symbol, Vec};
 
 /// SEP-40 asset identifier. Layout must match the SEP-40 spec exactly so that
 /// consumers built against `sep-40-oracle` (e.g. Blend pools) can decode it.
@@ -118,6 +118,37 @@ pub type AssetStatus = (
     Option<Evidence>,
 );
 
+/// A configuration change that can be queued behind the delay (ADR 0008).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Change {
+    Sources(Asset),
+    Policy(Asset),
+    Gate(Asset),
+    /// Re-seeding an anchor that already exists.
+    Anchor(Asset),
+    Delay,
+}
+
+/// The value a queued change will set: exactly what `apply_change` writes.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ChangeValue {
+    Sources(Vec<(Address, Asset)>),
+    Policy(Policy),
+    Gate(Gate),
+    Anchor(i128),
+    Delay(u64),
+}
+
+/// A queued change and the earliest ledger time it can be applied.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Pending {
+    pub value: ChangeValue,
+    pub eta: u64,
+}
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -131,4 +162,11 @@ pub enum OracleError {
     NoPolicy = 7,
     InvalidGate = 8,
     InvalidEvidence = 9,
+    /// `apply_change` or `cancel_change` with nothing queued for that change.
+    NotQueued = 10,
+    /// `apply_change` before the queued change's `eta`.
+    TooEarly = 11,
+    /// `accept_admin` with no transfer proposed.
+    NoPendingAdmin = 12,
+    InvalidDelay = 13,
 }

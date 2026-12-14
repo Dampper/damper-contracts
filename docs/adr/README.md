@@ -11,3 +11,4 @@ Short notes on why the contract is built the way it is. Each records the context
 | [0005](0005-rates-fitted-to-real-data.md) | Fit the clamp and gate rates to measured data, not placeholders | Accepted |
 | [0006](0006-coverage-guided-fuzzing.md) | Coverage-guided fuzzing of the pure price math, alongside the property tests | Accepted |
 | [0007](0007-bounded-price-history.md) | A bounded price history, written by the keeper's pokes | Accepted |
+| [0008](0008-admin-transfer-and-delayed-loosening.md) | Two-step admin transfer, and a delay on every change that loosens protection | Accepted |

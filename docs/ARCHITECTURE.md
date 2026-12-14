@@ -20,15 +20,18 @@ Damper is one Soroban contract, `damper-guarded-oracle`, plus a test-only mock f
 | Function | Caller | What it does |
 | --- | --- | --- |
 | `__constructor(admin, base, decimals, resolution, max_age, min_sources)` | deployer | Fixes the quote asset, price precision, freshness window and quorum |
-| `set_sources(asset, [(upstream, upstream_asset)])` | admin | Replaces an asset's upstream feeds (at most 7, at least `min_sources`); reads and stores each feed's decimals |
-| `set_policy(asset, policy)` | admin | Sets how fast the quote may move away from the anchor |
-| `seed_anchor(asset)` | admin | Sets the anchor to the current unclamped median |
+| `set_sources(asset, [(upstream, upstream_asset)])` | admin | Sets an asset's upstream feeds (at most 7, at least `min_sources`); reads and stores each feed's decimals. Replacing existing feeds waits out the delay |
+| `set_policy(asset, policy)` | admin | Sets how fast the quote may move away from the anchor. A change that is not strictly tighter waits out the delay |
+| `seed_anchor(asset)` | admin | Sets the anchor to the current unclamped median. Re-seeding waits out the delay, announcing its price |
 | `set_keeper(address)` | admin | Chooses who may call `poke` and `publish_evidence` |
-| `set_gate(asset, gate)` | admin | Ties the asset's clamp rate to the keeper's market evidence |
+| `set_gate(asset, gate)` | admin | Ties the asset's clamp rate to the keeper's market evidence. A change that is not strictly tighter waits out the delay |
+| `propose_admin(new)`, `accept_admin()` | admin, then `new` | Two-step admin transfer |
+| `set_delay(secs)` | admin | How long loosening changes wait (default 24 h, at most 30 days); shortening it waits too |
+| `apply_change(change)`, `cancel_change(change)` | admin | Apply a queued change once its delay has passed, or drop it |
 | `publish_evidence(asset, up_cost, up_exposure, down_cost, down_exposure)` | keeper | Reports what it costs to move the price and what that would unlock |
 | `poke(asset)` | keeper | Moves the anchor to the current quote and records it in the history; no-op within 300 s of the last move |
 | `lastprice`, `decimals`, `base`, `assets`, `resolution` | anyone | SEP-40 reads |
-| `raw_price`, `policy`, `effective_policy`, `gate`, `evidence`, `anchor`, `keeper`, `sources`, `config` | anyone | Monitoring views; `effective_policy` is the policy after the gate |
+| `raw_price`, `policy`, `effective_policy`, `gate`, `evidence`, `anchor`, `keeper`, `sources`, `config`, `pending_admin`, `delay`, `pending_change` | anyone | Monitoring views; `effective_policy` is the policy after the gate, `pending_change` a queued change and when it can apply |
 | `price(asset, timestamp)`, `prices(asset, records)` | anyone | Historical SEP-40 reads over the last 64 poked quotes: the quote in force at a time, or the newest `records`, newest first ([ADR 0007](adr/0007-bounded-price-history.md)) |
 
 ## Events
@@ -44,6 +47,12 @@ Every state change emits one event, with the asset as a topic so a listener can 
 | `poked` | `poke`, only when the anchor moved | `from`, `to`, `after_secs` |
 | `evidence_published` | `publish_evidence` | `up_cost`, `up_exposure`, `down_cost`, `down_exposure` |
 | `keeper_set` | `set_keeper` (no asset topic) | `keeper` |
+| `admin_proposed` | `propose_admin` (no asset topic) | `current`, `proposed` |
+| `admin_changed` | `accept_admin` (no asset topic) | `from`, `to` |
+| `delay_set` | `set_delay`, or applying a queued delay (no asset topic) | `secs` |
+| `change_queued` | a change that has to wait (the change as topic) | `value`, `eta` |
+| `change_applied` | `apply_change`, followed by the change's own event | — |
+| `change_cancelled` | `cancel_change` | — |
 
 `lastprice` emits nothing. Pools call it on every action, and an event there would add to every user's fee. A call that fails emits nothing, because the whole call is rolled back.
 
@@ -68,19 +77,20 @@ Here `elapsed` is the time since the anchor last moved and rates are in basis po
 
 | Key | Storage | Written by |
 | --- | --- | --- |
-| `Config`, `Assets`, `Keeper` | instance | constructor, `set_sources`, `set_keeper` |
+| `Config`, `Assets`, `Keeper`, `PendingAdmin`, `Delay` | instance | constructor, `set_sources`, `set_keeper`, `propose_admin`/`accept_admin`, `set_delay` |
 | `Sources(asset)` | persistent | `set_sources` |
 | `Policy(asset)` | persistent | `set_policy` |
 | `Anchor(asset)` | persistent | `seed_anchor`, `poke` |
 | `Gate(asset)` | persistent | `set_gate` |
 | `Evidence(asset)` | persistent | `publish_evidence` |
 | `History(asset)` | persistent | `poke` (at most 64 records, oldest dropped first) |
+| `Pending(change)` | persistent | a change that has to wait; removed when applied or cancelled |
 
 Soroban archives entries whose time-to-live runs out, and a price lookup that touches an archived entry fails. Writes extend the entry they touch, and `poke` extends everything a lookup reads (`keep_alive`), so a running keeper carries the expiry forward. An oracle with no keeper and no admin activity for about 60 days would stop quoting until its entries are restored.
 
 ## Roles
 
-- **Admin** chooses sources, policies and the keeper, and seeds anchors. Trusted: see the [threat model](THREAT_MODEL.md).
+- **Admin** chooses sources, policies and the keeper, and seeds anchors. Anything that would loosen an asset's protection is announced and waits out a delay first; the role is handed over in two steps ([ADR 0008](adr/0008-admin-transfer-and-delayed-loosening.md)). Trusted: see the [threat model](THREAT_MODEL.md).
 - **Keeper** calls `poke` and `publish_evidence`. Evidence can only tighten the clamp, so a stolen keeper key can move an anchor at the policy's rate and nothing more.
 - **Pools and everyone else** only read.
 

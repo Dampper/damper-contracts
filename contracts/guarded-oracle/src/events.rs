@@ -6,7 +6,7 @@
 //! view that pools call on every action, and an event there would cost every user a fee.
 use soroban_sdk::{contractevent, Address};
 
-use crate::types::Asset;
+use crate::types::{Asset, Change, ChangeValue};
 
 /// Admin replaced the upstream feeds for an asset.
 #[contractevent]
@@ -80,4 +80,55 @@ pub struct EvidencePublished {
     pub up_exposure: i128,
     pub down_cost: i128,
     pub down_exposure: i128,
+}
+
+/// The admin proposed handing control to another address, which must accept before anything
+/// changes. A newer proposal replaces this one.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AdminProposed {
+    pub current: Address,
+    pub proposed: Address,
+}
+
+/// The proposed address accepted: it is now the admin.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AdminChanged {
+    pub from: Address,
+    pub to: Address,
+}
+
+/// The delay that loosening changes wait out took effect.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DelaySet {
+    pub secs: u64,
+}
+
+/// A change that would loosen protection was queued. It can be applied from `eta` and
+/// cancelled until then: the window in which a keeper alerts and a pool can react.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChangeQueued {
+    #[topic]
+    pub change: Change,
+    pub value: ChangeValue,
+    pub eta: u64,
+}
+
+/// A queued change was applied. The change's own event (`policy_set`, ...) follows.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChangeApplied {
+    #[topic]
+    pub change: Change,
+}
+
+/// A queued change was cancelled before it was applied.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChangeCancelled {
+    #[topic]
+    pub change: Change,
 }
