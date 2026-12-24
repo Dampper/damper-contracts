@@ -1,0 +1,1158 @@
+{
+  "schema_version": 2,
+  "ledger_snapshot": {
+    "protocol_version": 30,
+    "sequence_number": 6420291,
+    "timestamp": 1798125114,
+    "network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+    "base_reserve": 5000000,
+    "min_persistent_entry_ttl": 120960,
+    "min_temp_entry_ttl": 720,
+    "max_entry_ttl": 3110400,
+    "ledger_entries": [
+      {
+        "entry": {
+          "last_modified_ledger_seq": 6420273,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+              "key": "ledger_key_contract_instance",
+              "durability": "persistent",
+              "val": {
+                "contract_instance": {
+                  "executable": {
+                    "wasm": "25fc306065cbb9b05461db78ec259802cb916053ba5b3ab911b0a72dd1a81439"
+                  },
+                  "storage": [
+                    {
+                      "key": {
+                        "string": "admin"
+                      },
+                      "val": {
+                        "address": "GDXAMD42PZV5MN67U6LLXLTVD53VB3LLB2KN54ROWLDAHYAEVIAVO22Y"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "assets"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "EUR"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "GBP"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "CHF"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "CAD"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "MXN"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "ARS"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "BRL"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "THB"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "XAU"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "base_asset"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Other"
+                          },
+                          {
+                            "symbol": "USD"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "cache"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "vec": [
+                              {
+                                "u64": "1798125000000"
+                              },
+                              {
+                                "map": [
+                                  {
+                                    "key": {
+                                      "symbol": "mask"
+                                    },
+                                    "val": {
+                                      "bytes": "ff01000000000000000000000000000000000000000000000000000000000000"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "symbol": "prices"
+                                    },
+                                    "val": {
+                                      "vec": [
+                                        {
+                                          "i128": "106882023232201"
+                                        },
+                                        {
+                                          "i128": "127698328678015"
+                                        },
+                                        {
+                                          "i128": "115560595275094"
+                                        },
+                                        {
+                                          "i128": "69628327957248"
+                                        },
+                                        {
+                                          "i128": "5009388089162"
+                                        },
+                                        {
+                                          "i128": "61379034689"
+                                        },
+                                        {
+                                          "i128": "17695422020479"
+                                        },
+                                        {
+                                          "i128": "2944462442999"
+                                        },
+                                        {
+                                          "i128": "357066296420971513"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "u64": "1798124700000"
+                              },
+                              {
+                                "map": [
+                                  {
+                                    "key": {
+                                      "symbol": "mask"
+                                    },
+                                    "val": {
+                                      "bytes": "ff01000000000000000000000000000000000000000000000000000000000000"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "symbol": "prices"
+                                    },
+                                    "val": {
+                                      "vec": [
+                                        {
+                                          "i128": "106850897886476"
+                                        },
+                                        {
+                                          "i128": "127682827018439"
+                                        },
+                                        {
+                                          "i128": "115450377695910"
+                                        },
+                                        {
+                                          "i128": "69628327957248"
+                                        },
+                                        {
+                                          "i128": "5009388089162"
+                                        },
+                                        {
+                                          "i128": "61379034689"
+                                        },
+                                        {
+                                          "i128": "17692868504772"
+                                        },
+                                        {
+                                          "i128": "2937713252277"
+                                        },
+                                        {
+                                          "i128": "357066296420971513"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "decimals"
+                      },
+                      "val": {
+                        "u32": 14
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "expiration"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "u64": "1829064507000"
+                          },
+                          {
+                            "u64": "1827847532000"
+                          },
+                          {
+                            "u64": "1827847537000"
+                          },
+                          {
+                            "u64": "1827847542000"
+                          },
+                          {
+                            "u64": "1827847547000"
+                          },
+                          {
+                            "u64": "1827847552000"
+                          },
+                          {
+                            "u64": "1827847557000"
+                          },
+                          {
+                            "u64": "1827847562000"
+                          },
+                          {
+                            "u64": "1827847567000"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "history"
+                      },
+                      "val": {
+                        "bytes": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "last_timestamp"
+                      },
+                      "val": {
+                        "u64": "1798125000000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "period"
+                      },
+                      "val": {
+                        "u64": "86400000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "protocol"
+                      },
+                      "val": {
+                        "u32": 2
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "protocol_update"
+                      },
+                      "val": {
+                        "u64": "0"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "resolution"
+                      },
+                      "val": {
+                        "u32": 300000
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "retention"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Some"
+                          },
+                          {
+                            "vec": [
+                              {
+                                "address": "CBULLEXCJPG2734I5V62IMZSCM3GOH3L55BHKNBIDRK2QIR5YH4SN6IJ"
+                              },
+                              {
+                                "i128": "2000000000"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "ARS"
+                      },
+                      "val": {
+                        "u32": 5
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "BRL"
+                      },
+                      "val": {
+                        "u32": 6
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "CAD"
+                      },
+                      "val": {
+                        "u32": 3
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "CHF"
+                      },
+                      "val": {
+                        "u32": 2
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "EUR"
+                      },
+                      "val": {
+                        "u32": 0
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "GBP"
+                      },
+                      "val": {
+                        "u32": 1
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "MXN"
+                      },
+                      "val": {
+                        "u32": 4
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "THB"
+                      },
+                      "val": {
+                        "u32": 7
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "XAU"
+                      },
+                      "val": {
+                        "u32": 8
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 8475941
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 6420274,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+              "key": "ledger_key_contract_instance",
+              "durability": "persistent",
+              "val": {
+                "contract_instance": {
+                  "executable": {
+                    "wasm": "25fc306065cbb9b05461db78ec259802cb916053ba5b3ab911b0a72dd1a81439"
+                  },
+                  "storage": [
+                    {
+                      "key": {
+                        "string": "admin"
+                      },
+                      "val": {
+                        "address": "GBUVCM6XH3ZXP66L6YFF7OVIGXSQ5JB2SLNC45Q2GBFCGDIGVBMZ5HQI"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "assets"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "BTC"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "ETH"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "USDT"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "XRP"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "SOL"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "USDC"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "ADA"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "AVAX"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "DOT"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "MATIC"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "LINK"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "DAI"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "ATOM"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "XLM"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "UNI"
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "symbol": "Other"
+                              },
+                              {
+                                "symbol": "EURC"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "base_asset"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Other"
+                          },
+                          {
+                            "symbol": "USD"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "cache"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "vec": [
+                              {
+                                "u64": "1798125000000"
+                              },
+                              {
+                                "map": [
+                                  {
+                                    "key": {
+                                      "symbol": "mask"
+                                    },
+                                    "val": {
+                                      "bytes": "fffd000000000000000000000000000000000000000000000000000000000000"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "symbol": "prices"
+                                    },
+                                    "val": {
+                                      "vec": [
+                                        {
+                                          "i128": "4934738390348117195"
+                                        },
+                                        {
+                                          "i128": "158405617784962324"
+                                        },
+                                        {
+                                          "i128": "99899209591864"
+                                        },
+                                        {
+                                          "i128": "81514019716265"
+                                        },
+                                        {
+                                          "i128": "6142858343095564"
+                                        },
+                                        {
+                                          "i128": "99970205133490"
+                                        },
+                                        {
+                                          "i128": "13245200819122"
+                                        },
+                                        {
+                                          "i128": "602535067842380"
+                                        },
+                                        {
+                                          "i128": "57098308973367"
+                                        },
+                                        {
+                                          "i128": "799260174135298"
+                                        },
+                                        {
+                                          "i128": "99966788942479"
+                                        },
+                                        {
+                                          "i128": "96819477032911"
+                                        },
+                                        {
+                                          "i128": "12008925219009"
+                                        },
+                                        {
+                                          "i128": "448944111875137"
+                                        },
+                                        {
+                                          "i128": "107130942420870"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "vec": [
+                              {
+                                "u64": "1798124700000"
+                              },
+                              {
+                                "map": [
+                                  {
+                                    "key": {
+                                      "symbol": "mask"
+                                    },
+                                    "val": {
+                                      "bytes": "fffd000000000000000000000000000000000000000000000000000000000000"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "symbol": "prices"
+                                    },
+                                    "val": {
+                                      "vec": [
+                                        {
+                                          "i128": "4911775756007435569"
+                                        },
+                                        {
+                                          "i128": "157898724473424213"
+                                        },
+                                        {
+                                          "i128": "99898818933207"
+                                        },
+                                        {
+                                          "i128": "81163139180257"
+                                        },
+                                        {
+                                          "i128": "6117422150776915"
+                                        },
+                                        {
+                                          "i128": "99970894963881"
+                                        },
+                                        {
+                                          "i128": "13189006412560"
+                                        },
+                                        {
+                                          "i128": "599919029700980"
+                                        },
+                                        {
+                                          "i128": "56945890565510"
+                                        },
+                                        {
+                                          "i128": "794937342214683"
+                                        },
+                                        {
+                                          "i128": "99919000000000"
+                                        },
+                                        {
+                                          "i128": "96565111926166"
+                                        },
+                                        {
+                                          "i128": "11970043711018"
+                                        },
+                                        {
+                                          "i128": "446814878707594"
+                                        },
+                                        {
+                                          "i128": "107109535318113"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "decimals"
+                      },
+                      "val": {
+                        "u32": 14
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "expiration"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "u64": "103725075999147000"
+                          },
+                          {
+                            "u64": "103725075999152000"
+                          },
+                          {
+                            "u64": "103725075999162000"
+                          },
+                          {
+                            "u64": "103725075999172000"
+                          },
+                          {
+                            "u64": "103725075999177000"
+                          },
+                          {
+                            "u64": "103725075999182000"
+                          },
+                          {
+                            "u64": "103725075999187000"
+                          },
+                          {
+                            "u64": "103725075999192000"
+                          },
+                          {
+                            "u64": "103725075999197000"
+                          },
+                          {
+                            "u64": "103725075999202000"
+                          },
+                          {
+                            "u64": "103725075999207000"
+                          },
+                          {
+                            "u64": "103725075999212000"
+                          },
+                          {
+                            "u64": "103725075999217000"
+                          },
+                          {
+                            "u64": "103725075999222000"
+                          },
+                          {
+                            "u64": "103725075999227000"
+                          },
+                          {
+                            "u64": "103725075999237000"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "history"
+                      },
+                      "val": {
+                        "bytes": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa5301082c0023c4001204121000c20000001522014e0042668e002a89b1d0197ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "last_timestamp"
+                      },
+                      "val": {
+                        "u64": "1798125000000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "period"
+                      },
+                      "val": {
+                        "u64": "86400000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "protocol"
+                      },
+                      "val": {
+                        "u32": 2
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "protocol_update"
+                      },
+                      "val": {
+                        "u64": "0"
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "resolution"
+                      },
+                      "val": {
+                        "u32": 300000
+                      }
+                    },
+                    {
+                      "key": {
+                        "string": "retention"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Some"
+                          },
+                          {
+                            "vec": [
+                              {
+                                "address": "CBULLEXCJPG2734I5V62IMZSCM3GOH3L55BHKNBIDRK2QIR5YH4SN6IJ"
+                              },
+                              {
+                                "i128": "100"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "ADA"
+                      },
+                      "val": {
+                        "u32": 6
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "ATOM"
+                      },
+                      "val": {
+                        "u32": 12
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "AVAX"
+                      },
+                      "val": {
+                        "u32": 7
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "BTC"
+                      },
+                      "val": {
+                        "u32": 0
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "DAI"
+                      },
+                      "val": {
+                        "u32": 11
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "DOT"
+                      },
+                      "val": {
+                        "u32": 8
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "ETH"
+                      },
+                      "val": {
+                        "u32": 1
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "EURC"
+                      },
+                      "val": {
+                        "u32": 15
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "LINK"
+                      },
+                      "val": {
+                        "u32": 10
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "MATIC"
+                      },
+                      "val": {
+                        "u32": 9
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "SOL"
+                      },
+                      "val": {
+                        "u32": 4
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "UNI"
+                      },
+                      "val": {
+                        "u32": 14
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "USDC"
+                      },
+                      "val": {
+                        "u32": 5
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "USDT"
+                      },
+                      "val": {
+                        "u32": 2
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "XLM"
+                      },
+                      "val": {
+                        "u32": 13
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "XRP"
+                      },
+                      "val": {
+                        "u32": 3
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 9498692
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 5162610,
+          "data": {
+            "contract_code": {
+              "ext": {
+                "v1": {
+                  "ext": "v0",
+                  "cost_inputs": {
+                    "ext": "v0",
+                    "n_instructions": 8199,
+                    "n_functions": 106,
+                    "n_globals": 2,
+                    "n_table_entries": 0,
+                    "n_types": 31,
+                    "n_data_segments": 5,
+                    "n_elem_segments": 0,
+                    "n_imports": 39,
+                    "n_exports": 25,
+                    "n_data_segment_bytes": 3116
+                  }
+                }
+              },
+              "hash": "25fc306065cbb9b05461db78ec259802cb916053ba5b3ab911b0a72dd1a81439",
+              "code": "0061736d0100000001b9011f60017e017e60027e7e017e6000017e60037e7e7e017e60017f0060027f7e0060027f7f017e60037f7f7f0060037f7e7e0060027f7f0060017e006000017f60047e7e7e7e017e60047f7e7e7e0060027f7f017f60037f7f7e0060047f7f7f7f0060047f7e7e7f0060057f7e7e7e7e0060017f017e60027e7f017e60000060057e7f7f7f7f0060027e7e017f60047e7e7e7e017f60027e7f017f60037e7e7e0060027e7f0060017f017f60067f7e7e7e7e7f0060037f7e7f0002eb0127017601330000016101300000016c015f00030176013100010164015f00030176013000030176015f000201760136000101620138000001620131000c016201330001016d01620003017801310001017601340001017601390000017601370000016c013600000169013300010169015f0000016201690001016c01310001016901300000017601640001017801300001017801340002016201360001016201340002017601670001016c013000010169013800000169013700000169013600010162016a0001016d013900030176016800030162016d0003016d0163000c017801350000016c0137000c036b6a130d01050909140e00150a02040202020401020b0016050506170a070a0404020b00040d001808020305010602000a02040705080202020200020f040100010b03040200000200010519021009100908080f0804051a0b01070002061b0707051c111211121d1e060e060503010001060f027f01418080010b7f0041c083010b07d90219066d656d6f727902000a6164645f617373657473002f0561646d696e0032066173736574730034046261736500360a63616368655f73697a65003906636f6e666967003b08646563696d616c73004617657374696d6174655f726574656e74696f6e5f636f737400480765787069726573004b10657874656e645f61737365745f74746c004f0a6665655f636f6e666967005618686973746f72795f726574656e74696f6e5f706572696f64005b0e6c6173745f74696d657374616d70005d096c6173747072696365005f05707269636500630670726963657300650a7265736f6c7574696f6e00690e7365745f63616368655f73697a65006a0e7365745f6665655f636f6e666967006b1c7365745f686973746f72795f726574656e74696f6e5f706572696f64006d097365745f7072696365006e0f7570646174655f636f6e74726163740080010776657273696f6e008101015f03010c01010ae37f6a5302017f017e230041106b2201240041cc80012d00001a02402000280200410171047e2001200029031020002903182000290320102820012903004201510d0120012903080542020b200141106a24000f0b000b6801017f230041106b22042400200420012002107742012102024020042802000d002004290308210120042003102a20042802000d002004200429030837030820042001370300200041b083012004108201370308420021020b20002002370300200441106a24000b3a01017f230041106b2202240002402000a7410171047e20022001102a20022903004201510d0120022903080542020b200241106a24000f0b000b2f00200142ffffffffffffffff0058047e200142088642068405200110120b210120004200370300200020013703080bcd0202017f027e230041206b2202240041b080012d00001a02402001290300220342ff018342cb00520440200042023703000c010b2003100021042002410036020820022003370300200220044220883e020c200241106a2002102c024002400240024020022903104200520d0020022903182203a741ff0171220141ca00472001410e47710d00200341e48101102d42208822034201560d032003a741014704402002280208200228020c102e41014d0d020c040b2002280208200228020c102e41014b0d03200241106a2002102c20022903104200520d034201210320022903182204a741ff01712201410e46200141ca0046720d020c030b200042023703000c030b200241106a2002102c4200210320022903104200520d012002290318220442ff018342cd00520d010b20002004370308200020033703000c010b200042023703000b200241206a24000b3d01017f200020012802082202200128020c49047e200020012903002002ad42208642048410033703082001200241016a36020842000542020b3703000b150020002001ad42208642048442848080802010230b1100200020014d0440200120006b0f0b000b3701017f230041106b220124002001410136020c200128020c1a200042ff018342cb00520440000b103020001031200141106a240042020b3c01017f230041106b2200240020001033200029030050450440200029030810011a200041106a24000f0b41a280012d00001a4283808080101041000ba10202017f067e230041d0006b22012400106c2105200141106a103710352102104e21042000100021032001410036022820012000370320200120034220883e022c20012903182106200129031021070240024003400240200141406b200141206a1075200141306a2001290340200129034810760240024020012903302200420252044020002001290338220320072006104c0d06200141086a2002200020031038101610860120012802080e03020301030b2002100042ffffffff8f20580d0441a280012d00001a4283808080e0001041000b000b200220002003103810072102200420051054100721040c010b0b0c010b41df80014106103f2002420210021a20041055200141d0006a24000f0b41a280012d00001a4283808080301041000b2b02027f017e230041106b2200240020001033200028020021012000290308200041106a2400420220011b0b0e00200042cd0041da8001108d010b2502017f017e230041106b2200240010352000410136020c200028020c1a200041106a24000b0b00410641df8001108e010b2e02017f017e230041106b220024002000103741b080012d00001a200029030020002903081038200041106a24000bb10202037f027e230041206b22012400024041a88101410a103f22044202104004400240200442021014220442ff018342cb00520d002004100021052001410036020820012004370300200120054220883e020c200141106a22022001102c20012903104200520d0020012903182204a741ff0171220341ca00472003410e47710d00200441e48101102d42208822044201560d002004a741014704402001280208200128020c102e41014b0d0120022001102c4200210420012903104200520d012001290318220542ff018342cd00520d010c030b2001280208200128020c102e41014b0d00200141106a2001102c20012903104200520d004201210420012903182205a741ff01712202410e46200241ca0046720d020b000b000b2000200537030820002004370300200141206a24000b5e01017f230041106b22022400024020004201510440200241dc8101410510580c010b200241d58101410710580b02402002280200450440200220022903082001105a200229030821002002290300500d010b000b200241106a240020000b0b00103aad4220864204840b3601037f230041106b22002400200041086a41b28101410a10840120002802082101200028020c200041106a2400410220014101711b0bbc0702047f0b7e230041d0016b220124002001410136020020012802001a41b080012d00001a41be80012d00001a418680012d00001a0340200241c000470440200141f0006a20026a4202370300200241086a21020c010b0b02400240200042ff018342cc00520d00200041c882014108200141f0006a4108103c2001290370220042ff018342cd00520d002001290378220942ff018342cb00520d00200129038001220542ff018342cb00520d00200510002107200141003602c801200120053703c001200120074220883e02cc012001200141c0016a2202102c20012903004200520d0020012903082205a741ff0171220341ca00472003410e47710d00200541e48101102d42208822054201560d0002402005a7410147044020012802c80120012802cc01102e41014b0d0220012002102c4200210520012903004200520d022001290308220742ff018342cd00510d010c020b20012802c80120012802cc01102e41014b0d012001200141c0016a102c20012903004200520d014201210520012903082207a741ff01712202410e460d00200241ca00470d010b200129038801220a42ff01834204520d00200129039001220b42ff01834204520d00200129039801220642ff018342cb00520d00200610002108200141003602b801200120063703b001200120084220883e02bc012001200141b0016a102c20012903004200520d0020012903082206a741ff0171220241ca00472002410e47710d00200641908301102d42208822064201560d00027e2006a7410146044020012802b80120012802bc01102e0d0242010c010b20012802b80120012802bc01102e41014b0d01200141c0016a200141b0016a102c20012903c0014200520d01200120012903c801103d20012802000d012001290328210c2001290320210d2001290310210e42000b2108200120012903a001103e20012802000d0020012903a801220f42ff01834204520d00200129030821062001200d37032020014200370308200120083703002001200a422088a722023602602001200b422088a7220336025820012009370350200120063703482001200037034020012007370338200120053703302001200e3703102001200c3703282001200f422088a7220436025c200010011a41cf81014106103f42021040450d0141a280012d00001a42031041000b000b41a88101410a103f200520071038420210021a41a0810141082003104241c58101410a2004104220061043200210442001104541da80014105103f2000420210021a4198810141084102104220091031200141d0016a240042020b2b0020022004470440000b20002001ad4220864204842003ad4220864204842002ad42208642048410241a0bdb0102027f017e230041306b220224000240200142ff018342cb00520440200042013703002000428390808080013703080c010b034020034110470440200220036a4202370300200341086a21030c010b0b200120021083012002290300220142ff018342cd00520440200042013703002000428390808080013703080c010b200241106a20022903081050200229031042015104402002290318210120004201370300200020013703080c010b20022903202104200020022903283703282000200437032020002001370310200042003703000b200241306a24000b4902017f017e027e2001a741ff0171220241c0004704402002410647044042012103428390808080010c020b20014208880c010b200110150b210120002003370300200020013703080b16002000ad4220864204842001ad42208642048410130b0b0020002001101c4201510b0700200010251a0b160020002001103f2002ad422086420484420210021a0b0c0041cf81014106200010780b0c0041b28101410a200010420ba20102017f027e230041106b2201240041bc81014109103f024002400240200028020041017104402001418c83014104105820012802000d022001200129030810590c010b2001418883014104105820012802000d01200129030821022001200029031020002903202000290328104a20012802000d01200120022001290308105a0b200129030821022001290300500d010b000b2002420210021a200141106a24000b0b001047ad4220864204840b0b00410841a08101108f010bc20101027f230041e0006b22012400200141406b22022000103e0240024020012903404201520440200141306a2001290348420042e8074200108b0120012903384200520d0120012903302100200210492001410036022c200141106a20004200200129035020012903582001412c6a108c01200128022c0d01200129034021002001200129031020012903184280b8992942001089012002200020012903002001290308104a20012903404201520d020b000b000b2001290348200141e0006a24000b7402017f027e230041306b22012400200110570240024020012802004101714504402000200129032822023703182000200129032022033703102000200129031037030020035020024200532002501b450d010c020b0c010b200141306a24000f0b41a280012d00001a4283808080c0001041000b5201017f230041106b2204240020042002200310772004290308210320002004280200047e4201052004200337030820042001370300200441021052210342000b37030020002003370308200441106a24000bda0102037f017e230041206b2201240020012000370308200141106a2202200141086a102b02400240200129031022004202510d002001290318210420021037027e2001290310200129031820002004104c0440428098fb8af900210042010c010b200120002004104d2001280200450d0220012802042202104e22041000422088a7220349047e200141106a20042002ad4220864204841003103e200129031050450d0220012903180520000b42e8078021002002200349ad0b20001029200141206a24000f0b000b41a280012d00001a4283808080201041000b950101037f230041106b22042400027f410020002002520d001a2000a74101710440200142ff0183420e51200342ff0183420e5171450440200120031017500c020b20042003420888370308200420014208883703000240034020041087012105200441086a10870121062005417f460d0120052006460d000b41000c020b2006417f460c010b200120031017500b200441106a24000b4901037f230041106b22032400200341086a10352001200210381016108601200328020822044102460440000b200328020c21052000200436020020002005360204200341106a24000b0b00410a41e58001108e010be10402037f057e230041f0006b220324002003200137033802400240200042ff018342cd00520d00200341406b2204200341386a102b200329034022064202510d002003290348210720042002105020032903404201510d002003290350210220032903582101200010011a20025020014200532001501b450440200341306a20062007104d20032802300440200328023421052003410036022c200341106a200220014280b8992942002003412c6a108c01200410490240200328022c0d00200329035022062003290358220784500d0020032903402108200329031022092003290318220a428080808080808080807f8584502006200783427f51710d0020032009200a200620071089012003290300220650200329030822074200532007501b0d042003200220011051370368200320003703604100210403402004411046044041002104034020044110470440200341406b20046a200341e0006a20046a290300370300200441086a21040c010b0b2008428ee6b7fd09200341406b220441021052100442ff01834202520d02104e210110532100027e20011000422088a720054b0440200420012005ad4220864204841003103e200329034050450d0720032903480c010b20004280a09d88465a0d0320004280e0e2f7397c0b2202200020002002541b220220067c22002002540440000b20012005ad4220864204842000105410051055200042e807801054200341f0006a24000f05200341406b20046a4202370300200441086a21040c010b000b000b000b41a280012d00001a4283808080201041000b0c010b000b41a280012d00001a4283808080f0001041000b6d02017f017e2000027e024002402001a741ff0171220241c5004704402002410b470d0220002001423f87370318200020014208873703100c010b2001101d21032001101e210120002003370318200020013703100b42000c010b20004283908080800137030842010b3703000b2d01017f230041106b22022400200220002001107720022903004201510440000b2002290308200241106a24000b16002000ad4220864204842001ad422086420484101b0b5d02027f017e230041106b22002400024002402000027e10182202a741ff017122014106470440200141c000470d02200210150c010b20024208880b420042e8074200108b012000290308500d010b000b2000290300200041106a24000b2b01017f230041106b2201240020012000102a20012903004201510440000b2001290308200141106a24000b110041e58001410a103f2000420210021a0bab0102027f017e230041406a220024002000105741be80012d00001a02400240024020002802004101710440200041306a2201418c83014104105820002802300d022001200029033810590c010b200041306a2201418883014104105820002802300d01200029033821022001200029031020002903202000290328104a20002802300d01200120022000290338105a0b200029033821022000290330500d010b000b200041406b240020020bc10202027f047e230041d0006b220124000240024041bc81014109103f2204420210400440200442021014220342ff018342cb00520d022003100021042001410036020820012003370300200120044220883e020c200141106a2001102c20012903104200520d0220012903182203a741ff0171220241ca00472002410e47710d02200341908301102d42208822034201560d02027e2003a741014604402001280208200128020c102e0d0442010c010b2001280208200128020c102e41014b0d03200141406b2001102c20012903404200520d03200141106a2001290348103d20012802100d0320012903382105200129033021042001290320210642000b210320002004370320200042003703082000200337030020002006370310200020053703280c010b20004200370308200042013703000b200141d0006a24000f0b000be20102047f017e230041106b2204240020022105200121060340027f02400240024020050440410120062d0000220341df00460d041a200341306b41ff0171410a490d02200341c1006b41ff0171411a490d032003413b6b200341e1006b41ff0171411a490d041a20042003ad4208864201843703002001ad4220864204842002ad422086420484102021070c010b20042007420886420e8422073702040b2000420037030020002007370308200441106a24000f0b2003412e6b0c010b200341356b0bad42ff01832007420686842107200541016b2105200641016a21060c000b000b3401017f230041106b2202240020022001370308200241086a4101105221012000420037030020002001370308200241106a24000b3801017f230041106b22032400200320023703082003200137030020034102105221012000420037030020002001370308200341106a24000b1401017e105c2200420052ad200042e8078010290b0b00410641cf81011090010b0a00105e42e8078010540b0b00410e41fb80011090010be40102027f027e230041e0006b2201240020012000370308200141106a2202200141086a102b0240024020012903102200420252044020012903182103200210372001290310200129031820002003104c0d011060220450044020014200370318200142003703100c030b200120002003104d200128020041017145044020014200370318200142003703100c030b200141106a2001280204200410610c020b000b200141406b106220014200370318200142013703102001200129034837032820012001290340370320200120012903503703300b200141106a1027200141e0006a24000b1301017e105e220042001053200042017d561b0bb10402047f047e230041306b22032400027e027e024002400240107d4504404200200141ff0171ad2002107e220742001040450d051a200341106a200742001014105020032903104201510d010c030b4200105e22072002540d041a024002402002200754044010662204450d01200720027d2004ad80220842ff01560d040b10712107200141ffffff3f4b0d00200141057422062008a722054103766b411f6a22042006490d004100210620071008422088a720044b047f20072004ad4220864204841019422088a70541000b41ff0171200541077176410171450d032003107a027e02402003290300500d0020032903082209100042208842017c2108420421070340200842017d2208500d01200341106a200920071003107b2003290310220a4202560d030240200aa741016b0e020402000b20074280808080107c210720032903182002520d000b2003290320210720032903280c010b20021054220742001040450d04200341106a200742001014106f20032903104201510d032003290318210720032903200b21084100210503402001200622044904404200210742000c070b200441016a2106200820041070450d0020012004460d02200541016a22050d000b0b000b200341106a20072005ad4220864204841003105020032903104201520d020b000b42000c020b2003290320210720032903280b210820002007370310200020083703182000200242e8078037032042010b21022000420037030820002002370300200341306a24000b1100200010682000105e42e807803703100b930202027f017e23004180016b2202240020022000370328200241306a2203200241286a102b0240024002400240200229033022004202510d002002290338210420032001103e20022903304201510d0020022903382101200310372002290330200229033820002004104c0d01200241106a2001420042e8074200108b0120022903184200520d02200229031010642101200241086a20002004104d200228020841017145044020024200370338200242003703300c040b200241306a200228020c200110610c030b000b200241e0006a106220024200370338200242013703302002200229036837034820022002290360370340200220022903703703500c010b000b200241306a102720024180016a24000b4e02027f017e230041106b220124000240106622024520005072450440200120002002ad220080420020004200108b0120012903084200520d01200129030021030b200141106a240020030f0b000bca0302037f047e230041406a2202240020022000370308200241106a2203200241086a102b0240024020022903102200420251200142ff0183420452724504402002290318210520014220882106200310372002290310200229031820002005104c450440200220002005104d420221002002280200410171450d032002280204210410602205500d031006210710662103200142ffffffffcf02560d03200520062003ad22007e2201540d0202402005200520017d2206580d00420020007d21084181022103200521010340200341016b2203450d01200241106a200420011061200228021041017104402007200229032020022903282002290330106710072107200121050b20002001560d04200120087c2000540d01200120007d210120052006560d000b0b420220072007100042ffffffff0f581b21000c030b42022100200142ffffffffcf02560d02105e2201500d022006a72104200241106a106820022903182107200229031021061066ad210541002103100621000340200320044b0d03200020062007200142e8078010671007210020012005540d03200120057d2101200341016a21030c000b000b000b000b2002410236021020022802101a200241406b240020000b0b00410a41c58101108f010b2f01017f230041106b220324002003200020012002102820032903004201510440000b2003290308200341106a24000bbb0102027f047e230041406a22012400024010472202450440420121030c010b420a21044201210303400240200241017104402001410036023c200141206a20032006200420052001413c6a108c01200128023c0d01200129032821062001290320210320024101460d030b2001410036021c200120042005200420052001411c6a108c01200128021c0d002001290308210520012903002104200241017621020c010b0b000b2000200337030020002006370308200141406b24000b0f00106641e8076ead4220864204840b1b00200042ff01834204520440000b10302000422088a7104442020bf60202047f017e230041f0006b2201240041be80012d00001a0240200042ff018342cb00520d002000100021052001410036023820012000370330200120054220883e023c200141406b2202200141306a2203102c20012903404200520d0020012903482200a741ff0171220441ca00472004410e47710d00200041908301102d42208822004201560d00024002402000a741014704402001280238200128023c102e41014b0d0320012003102c20012903004200520d0320022001290308103d20012802400d032001200129036837032820012001290360370320200142003703082001420037030020012001290350370310103020011045104e220010004280808080105a0d02106c210510351000422088a7210203402002450d02200241016b2102200020051054100721000c000b000b2001280238200128023c102e0d022001420037030820014201370300103041a280012d00001a4283808080c0001041000b200010550b200141f0006a240042020f0b000b1c01017e105322004280a09d88465a0440000b20004280e0e2f7397c0b3101017f230041106b2201240020012000103e20012903004201510440000b200129030810301043200141106a240042020b9618020a7f0d7e230041d0c1006b220224002002410336027020022802701a419480012d00001a200241f0006a22032000106f0240024020022903704201510d0020022903800121142002290378211220032001103e20022903704201510d002002290378210d1030103521130240024020121000428080808010540d002012100042208820131000422088560d0020131000422088a721061006210f4100210303402005200647044042002100201420051070047e200241f0006a20122003ad4220864204841003105020022903704201510d052003417f460d062002290380012100200341016a21032002290388010542000b2101200541016a2105200f2000200110511007210f0c010b0b105e21001071210110662103410021052000502000200d5a720d012003450d03428002200d20007d2003ad80220020004280025a1ba721050c010b41a280012d00001a428380808080011041000b02404100200241f0006a220922046b410371220620046a220320044d0d0020060440200621070340200441003a0000200441016a2104200741016b22070d000b0b200641016b4107490d000340200441003a0000200441076a41003a0000200441066a41003a0000200441056a41003a0000200441046a41003a0000200441036a41003a0000200441026a41003a0000200441016a41003a0000200441086a22042003470d000b0b20034180c00020066b2206417c716a220420034b0440034020034100360200200341046a22032004490d000b0b024020042006410371220620046a22074f0d002006220304400340200441003a0000200441016a2104200341016b22030d000b0b200641016b4107490d000340200441003a0000200441076a41003a0000200441066a41003a0000200441056a41003a0000200441046a41003a0000200441036a41003a0000200441026a41003a0000200441016a41003a0000200441086a22042007470d000b0b20011008422088a72107410121030240200541ff014d0440200241e0006a4100200720091072200228026021032002280264220620011008422088a7470d01200142042003ad4220864204842006ad42208642048410091a41012005200541014d1b21030b200f10002100200241003602884120024100360280412002200f3703f840200220004220883e02844141800120036b2105200341ff00712109034020024190c1006a200241f8c0006a1073024002400240200228029041410171044020022802a041220641ffffff3f4d0d010c070b200f1000220042ffffffffffffffff07560d062000421b88a741607122032007200320074b1b22054181c000490d01000b20022903b841211620022903b0412118200241d8006a200241f0006a220a200641057422062006411072220410742006416046200228025c411047720d0520022802582208290000210c2008290008210e200241d0006a200a2004200641206a220a107420022802544110470d0542002115420021174200210042002101200228025022082900002210200c8420082900082211200e8484500d01201042388620104280fe0383422886842010428080fc0783421886201042808080f80f834208868484201042088842808080f80f832010421888428080fc07838420104228884280fe038320104238888484842100201142388620114280fe0383422886842011428080fc0783421886201142808080f80f834208868484201142088842808080f80f832011421888428080fc07838420114228884280fe03832011423888848484210120034180014f0440200241406b200120002009108a0120022903482101200229034021000c020b200241306a200e423886200e4280fe038342288684200e428080fc0783421886200e42808080f80f834208868484200e42088842808080f80f83200e421888428080fc078384200e4228884280fe0383200e423888848484200c423886200c4280fe038342288684200c428080fc0783421886200c42808080f80f834208868484200c42088842808080f80f83200c421888428080fc078384200c4228884280fe0383200c4238888484842003108a01200241206a200120002005108801200241106a200120002003108a01200229032820022903388421012002290320200229033084210020022903182117200229031021150c010b200241f0006aad220c4220864204842005ad422086420484100a210041f480014107103f2000420210021a024020131000422088200f10004220885a044010062101201310002100200241003602a04120024100360298412002201337039041200220004220883e029c410340200241f0006a20024190c1006a1075200241f8c0006a200229037020022903781076027f20022903f840220e420252044020022802a0412205417f460d0920022903804121002002200e3703c0412002200541016a3602a041200241e8006a0c010b42022100200241c0c1006a0b200037030020022903c0414202520440200229036821002005200f1000422088a74f0d01200241f0006a2203200f2005ad4220864204841003105020022903704201510d07200229038001220e200229038801221084500d012003200e2010107720022903704201510d072002200229037837038041200220003703f8402001200241f8c0006a41021052100721010c010b0b2002200d10543703a0412002428ed4b9b3dad603370398412002428ebadacf83bac5a01d3703904141002105034020054118460440024041002105034020054118470440200241f0006a20056a20024190c1006a20056a290300370300200541086a21050c010b0b200241f0006a4103105220022001370370428480808080a010200c422086420484428480808010100b100c1a1053200d54105e200d5a72200d50047f410105200d1064200d520b720d0041fb8001410e200d1078200d1054200241f0006a220320122014107920022903704201510d082002290378420010021a103a2206450d042003107a20022903782002280270210710062003200d102a20022802700d082002290378210c200320122014107920022903704201510d0820022002290378370398412002200c3703904120071b20024190c1006a41021052100d2100034020001000422088a720064d044041ef80014105103f2000420210021a0c060b20001000428080808010540d00200241f0006a2000100e107b20022802700d092000100f21000c000b000b05200241f0006a20056a4202370300200541086a21050c010b0b41a280012d00001a4283808080d0001041000b41a280012d00001a4283808080e0001041000b105c42882780a741017441026a220341104b0440200d10542003ad42208642048422002000107c0b0240107d0d00200f10002100200241003602a04120024100360298412002200f37039041200220004220883e029c412003ad4220864204842100200341114921030340200241f0006a20024190c1006a10732002280270410171450d012002290390012201200229039801220f84500d00200231008001220c200d107e2001200f1051420010021a20030d00200c200d107e20002000107c0c000b000b200241d0c1006a240042020f0b200241086a20062004200241f0006a22061072200228020c210820022802082002200042388620004280fe0383422886842000428080fc0783421886200042808080f80f834208868484200042088842808080f80f832000421888428080fc07838420004228884280fe038320004238888484843703c8412002200142388620014280fe0383422886842001428080fc0783421886200142808080f80f834208868484200142088842808080f80f832001421888428080fc07838420014228884280fe038320014238888484843703c0412008200241c0c1006a2208107f20022004200a2006107220022802042106200228020020022015201842005220164200552016501bad7c220042388620004280fe0383422886842000428080fc0783421886200042808080f80f834208868484200042088842808080f80f832000421888428080fc07838420004228884280fe038320004238888484843703c841200220172000201554ad7c220042388620004280fe0383422886842000428080fc0783421886200042808080f80f834208868484200042088842808080f80f832000421888428080fc07838420004228884280fe038320004238888484843703c04120062008107f0c000b000b000b000b000b900102027f027e230041106b22022400034020034110470440200220036a4202370300200341086a21030c010b0b420121040240200142ff018342cc00520d00200141948201410220024102103c2002290300220142ff018342c800520d002002290308220542ff018342cb00520d002000200137031020002005370308420021040b20002004370300200241106a24000b3801017f2001410376220220001008422088a749047f20002002ad4220864204841019422088a70541000b41ff01712001410771764101710b3101017e024041f480014107103f2200420210400440200042021014220042ff018342c800510d01000b101a21000b20000b2900200120024b20024180c0004b724504402000200220016b3602042000200120036a3602000f0b000bb60102017e027f230041206b22032400024002400240024020012802082204200128020c4f0d00200320012903002004ad422086420484100310502001200441016a360208200329030022024202560d022002a741016b0e020200010b420021020c020b20012802102204417f460d00200329031821022000200329031037032020002004360210200020023703282001200441016a360210420121020c010b000b2000420037030820002002370300200341206a24000b280020034181c00049200220034d71450440000b2000200320026b3602042000200120026a3602000bda0202047f027e230041206b22022400024020012802082204200128020c4f04402000427f3703000c010b024020012903002004ad4220864204841003220742ff018342cb00520440420221070c010b2007100021062002410036020820022007370300200220064220883e020c200241106a22032002102c42022107024020022903104200520d0020022903182206a741ff0171220541ca00472005410e47710d00200641e48101102d42208822064201560d002006a741014704402002280208200228020c102e41014b0d0120032002102c20022903104200520d02420242002002290318220642ff018342cd00521b21070c020b2002280208200228020c102e41014b0d00200241106a2002102c20022903104200520d0020022903182206a741ff0171220341ca00472003410e47710d01420121070b0b20002006370308200020073703002001200441016a3602080b200241206a24000b3c01017e02400240200142017c22034203560d0002402003a741016b0e03010100020b000b20002002370308200020013703000f0b200042023703000b47002001423f8720028542005220014280808080808080407d42ffffffffffffffff005672047e20022001101f052001420886420b840b210120004200370300200020013703080b110020002001103f20021054420210021a0b3701017f230041106b220324002003200137030820032002370300200041948201200310820137030820004200370300200341106a24000b0e00200042cb0041ef8001108d010be60102027f017e230041306b220224000240200142ff018342cb00520440200042013703002000428390808080013703080c010b034020034110470440200241086a20036a4202370300200341086a21030c010b0b2001200241086a108301200241186a2002290308103e200229032021012002290318420151044020004201370300200020013703080c010b200241186a2002290310106f20022903184201510440200042013703002000428390808080013703080c010b20022903202104200020022903283703182000200437031020002001370308200042003703000b200241306a24000b0d00200042002001200210261a0ba40102037f027e230041206b22002400200041086a419881014108108401410121010240024020002802084101460440200028020c4102460d010b10532103200041106a41898101410f10850141898101410f200028021020002903182204420052712202047e200442ffc7e656560d024100210120044280b899297c20035a0d014198810141084102104242000520030b1078200221010b200041206a240020010f0b000b2b00200042ffffffffffffffff005620014200522001501b4504402000420886420a840f0b2001200010110b1f0020014110470440000b20002002290008370008200020022900003700000b31000240200042ff018342c800510440200010084280808080708342808080808004510d010b000b1030200010101a42020b9806020d7f017e230041e0006b220124002001410136023c20014185800136023820014105360234200141808001360230200141013b014820014280808080d00037034020014101360228200142053703202001420137031820014280808080103703102001428080808080801037030820014101360200200141d4006a2107200141086a2205280208220841016b210341012005280210220b6b210c200528021c21002005290300210d2005280214210403404101200022062008200020084b1b2200200041014d1b210902402005027f200441054f044020054105360214410021000c020b0240200d2004418080016a220a31000088420183500440200441016a21040c010b024002400340200022022009470440200041016a21002002418580016a2d00002002200a6a2d0000460d010c020b0b200321000340200041016a20064d04402005200441016a22003602142005410036021c2007200036020820072004360204410121000c060b20000d022000200a6a21022000418580016a200041016b21002d000020022d0000460d000b20052004200b6a2204360214200c0c030b200220046a20086b41016a21040c010b000b2005200436021441000b220036021c0c010b0b2007200036020002400240024002400240027f2001280254410146044020012802402200418080016a2102200128025820006b0c010b20012d00490d04024020012d0048410146044020012802442100200128024021030c010b2001280244220020012802402203460d050b200128023020036a2102200020036b0b22030e020400010b20022d00002200412b6b0e03030103010b20022d000021000b2002200041ff0171412b4622006a21020240200320006b220341094f04404100210003402003450d022000ad420a7e220d422088a70d0420022d000041306b220641094b0d04200241016a2102200341016b210320062006200da76a22004d0d000b0c030b4100210003402003450d0120022d000041306b220641094b0d03200241016a2102200341016b210320062000410a6c6a21000c000b000b200141e0006a24002000ad4220864204840f0b000b000b1c002000ad4220864204842001ad42208642048442848080802010210b160020002001ad42208642048442848080802010221a0b4601017e024020012002103f220342021040047f200342021014220342ff01834204520d012003422088a7210141010541000b210220002001360204200020023602000f0b000b5302017f027e230041106b22032400024020012002103f22044202104004402003200442021014103e4201210520032903004201510d01200020032903083703080b20002005370300200341106a24000f0b000b3501027f2001420251047f4100052001422088a7210241014102200142ff01834204511b0b210320002002360204200020033602000b810102017e027f20002903002101417f2103024003402001500d0102402001423088a7413f712202410146044041df0021030c010b0240027f412e200241016b410b490d001a41352002410c6b411a490d001a200241254d0d01413b0b20026a21030c010b2000200142068622013703000c010b0b200020014206863703000b20030b4d01017e0240200341c000714504402003450d012002410020036bad8620012003ad220488842101200220048821020c010b20022003ad882101420021020b20002001370300200020023703080be70802077e057f230041206b220e2400420020017d20012002420053220d1b2105420020037d20032004420053220f1b2106230041b0016b220c24000240024002400240024002400240420020042003420052ad7c7d2004200f1b22037920067942407d20034200521ba7220f420020022001420052ad7c7d2002200d1b22017920057942407d20014200521ba7220d4b0440200d413f4b0d01200f41df004b0d02200f200d6b4120490d03200c41a0016a2006200341e000200f6b2210108801200c3502a00142017c210a0c040b2005200654220d200120035420012003511b450d050c060b20052005200680220720067e7d2105420021010c050b2005422088220720012001200642ffffffff0f83220180220920067e7d422086842001802203422086200542ffffffff0f832007200320067e7d42208684220520018022068421072005200120067e7d210520034220882009842109420021010c040b200c41306a2005200141c000200d6b220d108801200c41206a20062003200d108801200c20064200200c290330200c2903208022074200108b01200c41106a2003420020074200108b01200c2903002108200c290318200c290308220b200c2903107c220a200b54ad7c5004402005200854220d2001200a542001200a511b450d020b200520067c2205200654ad200120037c7c200a7d2005200854ad7d2101200742017d2107200520087d21050c030b024002400340200c4190016a2005200141c000200d6b220d108801200c290390012108200d2010490440200c41d0006a20062003200d108801200c41406b200620032008200c29035080220b4200108b012005200c290340220854220d2001200c290348220a542001200a511b4504402001200a7d200dad7d2101200520087d2105200920072007200b7c220756ad7c21090c070b2005200520067c220656ad200120037c7c200a7d2006200854ad7d2101200620087d2105200920072007200b7c42017d220756ad7c21090c060b200c4180016a2008200a8022084200200d20106b220d108a01200c41f0006a2006200320084200108b01200c41e0006a200c290370200c290378200d108a01200c29038001220820077c2207200854ad200c2903880120097c7c21092001200c2903687d2005200c290360220854ad7d220179200520087d22057942407d20014200521ba7220d200f490440200d413f4b0d020c010b0b2005200654220d200120035420012003511b450d010c040b20052005200680220120067e7d210520092007200120077c220756ad7c2109420021010c030b200120037d200dad7d2101200520067d21052009200742017c220750ad7c21090c020b2001200a7d200dad7d2101200520087d21050c010b200120037d200dad7d2101200520067d2105420121070b200e2005370310200e2007370300200e2001370318200e2009370308200c41b0016a2400200e290308210120004200200e29030022037d20032002200485420053220c1b3703002000420020012003420052ad7c7d2001200c1b370308200e41206a24000b4d01017e0240200341c000714504402003450d0120022003ad2204862001410020036bad88842102200120048621010c010b20012003ad862102420021010b20002001370300200020023703080b6e01067e2000200342ffffffff0f832205200142ffffffff0f8322067e22072006200342208822087e22062005200142208822097e7c22054220867c220a37030020002007200a56ad200820097e2005200654ad4220862005422088847c7c200120047e200220037e7c7c3703080b9c0302037f027e230041e0006b220624000240200120028450200320048450720d00420020037d2003200442005322071b2109420020017d2001200242005322081b210a420020042003420052ad7c7d200420071b2103200220048521044200027e420020022001420052ad7c7d200220081b220150450440200350450440200641d0006a20092003200a2001108b01410121072006290358210120062903500c020b200641406b200a420020092003108b01200641306a2001420020092003108b0120062903384200522006290330220220062903487c220120025472210720062903400c010b200350450440200641206a20094200200a2001108b01200641106a20034200200a2001108b0120062903184200522006290310220220062903287c220120025472210720062903200c010b200620092003200a2001108b01410021072006290308210120062903000b22027d2002200442005322081b2109420020012002420052ad7c7d200120081b220a2004854200590d00410121070b20002009370300200520073602002000200a370308200641e0006a24000b3a01017e0240200020024105103f220342021040047e2001200342021014220342ff0183520d012000200337030842010542000b3703000f0b000b2f01017e024020012000103f2202420210400440200242021014220242ff018342cb00510d01000b100621020b20020b3201017f230041106b22022400200241086a200120001084012002280208410171450440000b200228020c200241106a24000b3002017f017e230041106b22022400200220012000108501200228020021002002290308200241106a2400420020001b0b0bc6030100418080010bbd03372e312e302e5370456356317d24e3608dfa178c537045635631629faa16af7b1ae05370456356319cc3e29c699c8ea2537045635631ac523afe3c2dd8b653704563563149a0be6a8d9d7d0c53704563563191b7f65d56c4704a61646d696e61737365747365787069726174696f6e6361636865686973746f72796c6173745f74696d657374616d7070726f746f636f6c5f75706461746570726f746f636f6c646563696d616c73626173655f617373657463616368655f73697a65726574656e74696f6e7265736f6c7574696f6e706572696f645374656c6c61724f74686572000000d540000007000000dc400000050000007570646174655f6461746100f44000000b0000006d61736b707269636573000008410000040000000c410000060000006665655f636f6e666967686973746f72795f726574656e74696f6e5f706572696f6400005a400000050000005f40000006000000a84000000a000000b24000000a000000a040000008000000244100000a0000002e41000018000000c54000000a000000536f6d654e6f6e6588410000040000008c41000004000000707269636574696d657374616d700000a041000005000000a541000009001e11636f6e7472616374656e766d6574617630000000000000001c000000000093010e636f6e74726163746d65746176300000000000000005727376657200000000000006312e39392e3000000000000000000008727373646b7665720000002f32382e302e302334386435303637313266393634303934643134313736653266306230326166636431303534353637000000000000000012727373646b5f737065635f7368616b696e67000000000001320000000097010e636f6e74726163746d65746176300000000000000006636c6976657200000000002f32382e312e30236330663464306461383931626266323134633038623863353033356165366462383065396133626400000000000000000b736f757263655f7265706f000000002b6769746875623a7265666c6563746f722d6e6574776f726b2f7265666c6563746f722d636f6e74726163740000ab120e636f6e7472616374737065637630000000000000000000000004626173650000000000000001000007d000000005417373657400000000000000000000000000000561646d696e0000000000000000000001000003e80000001300000000000000000000000570726963650000000000000200000000000000056173736574000000000007d0000000054173736574000000000000000000000974696d657374616d700000000000000600000001000003e8000007d00000000950726963654461746100000000000000000000000000000661737365747300000000000000000001000003ea000007d0000000054173736574000000000000000000000000000006636f6e6669670000000000010000000000000006636f6e6669670000000007d00000000a436f6e6669674461746100000000000000000000000000000000000670726963657300000000000200000000000000056173736574000000000007d000000005417373657400000000000000000000077265636f726473000000000400000001000003e8000003ea000007d00000000950726963654461746100000000000000000000000000000765787069726573000000000100000000000000056173736574000000000007d000000005417373657400000000000001000003e80000000600000000000000000000000776657273696f6e00000000000000000100000004000000000000000000000008646563696d616c730000000000000001000000040000000000000000000000096c61737470726963650000000000000100000000000000056173736574000000000007d000000005417373657400000000000001000003e8000007d0000000095072696365446174610000000000000000000000000000097365745f70726963650000000000000200000000000000077570646174657300000007d00000000b507269636555706461746500000000000000000974696d657374616d70000000000000060000000000000000000000000000000a6164645f61737365747300000000000100000000000000066173736574730000000003ea000007d00000000541737365740000000000000000000000000000000000000a63616368655f73697a65000000000000000000010000000400000000000000000000000a6665655f636f6e66696700000000000000000001000007d000000009466565436f6e66696700000000000000000000000000000a7265736f6c7574696f6e000000000000000000010000000400000000000000000000000e6c6173745f74696d657374616d70000000000000000000010000000600000000000000000000000e7365745f63616368655f73697a65000000000001000000000000000a63616368655f73697a650000000000040000000000000000000000000000000e7365745f6665655f636f6e666967000000000001000000000000000a6665655f636f6e6669670000000007d000000009466565436f6e6669670000000000000000000000000000000000000f7570646174655f636f6e7472616374000000000100000000000000097761736d5f68617368000000000003ee0000002000000000000000000000000000000010657874656e645f61737365745f74746c00000003000000000000000773706f6e736f72000000001300000000000000056173736574000000000007d00000000541737365740000000000000000000006616d6f756e7400000000000b0000000100000006000000000000000000000017657374696d6174655f726574656e74696f6e5f636f737400000000010000000000000006706572696f6400000000000600000001000003ed00000002000000130000000b000000000000000000000018686973746f72795f726574656e74696f6e5f706572696f640000000000000001000003e80000000600000000000000000000001c7365745f686973746f72795f726574656e74696f6e5f706572696f64000000010000000000000006706572696f6400000000000600000000000000020000000000000000000000054173736574000000000000020000000100000000000000075374656c6c61720000000001000000130000000100000000000000054f746865720000000000000100000011000000040000000000000000000000054572726f72000000000000090000000000000012416c7265616479496e697469616c697a6564000000000000000000000000000c556e617574686f72697a656400000001000000000000000c41737365744d697373696e670000000200000000000000124173736574416c7265616479457869737473000000000003000000000000000d496e76616c6964436f6e666967000000000000040000000000000010496e76616c696454696d657374616d7000000005000000000000001241737365744c696d69744578636565646564000000000006000000000000000d496e76616c6964416d6f756e74000000000000070000000000000013496e76616c6964507269636573557064617465000000000800000002000000000000000000000009466565436f6e66696700000000000002000000010000000000000004536f6d6500000001000003ed00000002000000130000000b0000000000000000000000044e6f6e650000000100000000000000000000000950726963654461746100000000000002000000000000000570726963650000000000000b000000000000000974696d657374616d70000000000000060000000100000000000000000000000a436f6e66696744617461000000000008000000000000000561646d696e0000000000001300000000000000066173736574730000000003ea000007d0000000054173736574000000000000000000000a626173655f61737365740000000007d0000000054173736574000000000000000000000a63616368655f73697a650000000000040000000000000008646563696d616c7300000004000000000000000a6665655f636f6e6669670000000007d000000009466565436f6e6669670000000000000000000018686973746f72795f726574656e74696f6e5f706572696f6400000006000000000000000a7265736f6c7574696f6e0000000000040000000100000000000000000000000b5072696365557064617465000000000200000000000000046d61736b0000000e00000000000000067072696365730000000003ea0000000b"
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 9498692
+      }
+    ]
+  },
+  "known_absent": [
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAABQAAAAB",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAABULIQNvLpcwrgAAAAA=",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAABVM5l8NaFYv7wAAAAA=",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAABAAAAABAAAAAgAAAA8AAAAGUG9saWN5AAAAAAAQAAAAAQAAAAIAAAAPAAAABU90aGVyAAAAAAAADwAAAARFVVJDAAAAAQ==",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAABAAAAABAAAAAgAAAA8AAAAGUG9saWN5AAAAAAAQAAAAAQAAAAIAAAAPAAAAB1N0ZWxsYXIAAAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAE=",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAABAAAAABAAAAAgAAAA8AAAAHU291cmNlcwAAAAAQAAAAAQAAAAIAAAAPAAAABU90aGVyAAAAAAAADwAAAARFVVJDAAAAAQ==",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAABAAAAABAAAAAgAAAA8AAAAHU291cmNlcwAAAAAQAAAAAQAAAAIAAAAPAAAAB1N0ZWxsYXIAAAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAE=",
+    "AAAABgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAABQAAAAB",
+    "AAAAB3S+s9F2blRV/aDcQn+TixSQ5hTbThrzeohOBflNh6fW"
+  ],
+  "report": {
+    "discovery_rounds": 2,
+    "present_entries": 3,
+    "absent_entries": 9,
+    "final_replay_rpc_reads": 0
+  },
+  "provenance": {
+    "rpc_origin": "https://soroban-testnet.stellar.org",
+    "network_passphrase": "Test SDF Network ; September 2015",
+    "ledger_sequence": 6420291,
+    "ledger_hash": "8de63374453621cc998364c48e7531ffe656ac713c1c5ab4076fd2b067e43414",
+    "protocol_version": 30
+  },
+  "ledger_digest": "014c2d9496d741b867dc782f9fa7ad3acd2f4a8ccfc0739e1dff6469ec4ca854",
+  "inventory_digest": "f5b8360c9e6f9a74e23bee55781ee3f4d86b5af078303d190716d6a31e93d060",
+  "canonical_digest": "e16e829ec0d3a45961aef56c9a41f0713557a6dfb0739d644f2236f0c22a3ed4"
+}
