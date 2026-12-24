@@ -1,11 +1,12 @@
 # Testing
 
-The oracle is tested in five layers, from specific to general. A change to how a price is computed, bounded or refused should be covered by each layer it touches.
+The oracle is tested in six layers, from specific to general. A change to how a price is computed, bounded or refused should be covered by each layer it touches.
 
 | Layer | Where | What it answers |
 | --- | --- | --- |
 | Unit tests | [`test.rs`](../contracts/guarded-oracle/src/test.rs) | Does each function do what it says in the cases we thought of? |
 | Replay | [`replay.rs`](../contracts/guarded-oracle/src/replay.rs) | Would the February 2026 YieldBlox exploit have worked against it? |
+| Reflector | [`tests/reflector.rs`](../contracts/guarded-oracle/tests/reflector.rs) | Does it read Reflector's real contract the way it reads the mock feeds? |
 | Property tests | [`fuzz.rs`](../contracts/guarded-oracle/src/fuzz.rs) | Does a rule hold for *every* input a realistic generator can produce, including the extremes of every type? |
 | Stateful fuzzing | [`fuzz.rs`](../contracts/guarded-oracle/src/fuzz.rs) | Does the deployed contract keep its promises under any sequence of events? |
 | Coverage-guided fuzzing | [`fuzz/fuzz_targets/`](../contracts/guarded-oracle/fuzz/fuzz_targets/) | Does a rule hold over the *whole* input a type allows, including combinations a hand-written generator never considered reachable? ([ADR 0006](adr/0006-coverage-guided-fuzzing.md)) |
@@ -31,6 +32,21 @@ cargo +nightly fuzz run effective_policy -- -max_total_time=300
 ```
 
 When `cargo-fuzz` finds a crash it writes the input to `fuzz/artifacts/<target>/` and prints a `cargo fuzz run <target> <path>` command that replays exactly that input. Turn the replayed input into a unit test in `test.rs` (see the three regression tests below) rather than only keeping the artifact file, so the case is visible without re-running the fuzzer and survives a corpus reset.
+
+## What the Reflector test runs
+
+The wasm is Reflector Pulse v7.1.0, SHA-256 `25fc306065cbb9b05461db78ec259802cb916053ba5b3ab911b0a72dd1a81439`, the file published in [Reflector's release](https://github.com/reflector-network/reflector-contract/releases/tag/v7.1.0_reflector-pulse-contract_cli28.1.0). It was captured with its storage from two testnet feeds at ledger 6420291, and [Kanatoko](https://github.com/roman-karpovich/kanatoko) replays it from `tests/fixtures/reflector.json` without a network connection:
+
+| Feed | Address |
+| --- | --- |
+| Crypto, in USD | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
+| Fiat, in USD | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` |
+
+To capture the feeds again, for example after Reflector upgrades, run the command below and update the ledger, hash and prices the test and this page state:
+
+```sh
+cargo test --test reflector -- --ignored      # reads testnet, rewrites the fixture
+```
 
 ## What the property tests check
 

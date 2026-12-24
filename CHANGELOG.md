@@ -15,6 +15,7 @@ All notable changes to this repository are listed here. The format follows [Keep
 - Historical SEP-40 lookups: `price(asset, timestamp)` returns the quote in force at a time and `prices(asset, records)` the newest records, from a history of the last 64 quotes each `poke` records. `lastprice` does not read it (ADR 0007).
 - Two-step admin transfer: `propose_admin(new)`, then `accept_admin()` signed by `new`, with `admin_proposed` and `admin_changed` events.
 - A delay on every change that would loosen an asset's protection: replacing sources, a policy or gate change that is not strictly tighter (binding a free direction counts as loosening), re-seeding an anchor, and shortening the delay are queued with their exact value, announced in a `change_queued` event, and applied with `apply_change` no sooner than the delay (24 hours by default, at most 30 days). `cancel_change` drops a queued change; `pending_change` shows it. Setting up a new asset and tightening apply at once, so the constructor and the operator page's setup are unchanged (ADR 0008).
+- Integration test against Reflector Pulse v7.1.0, captured from its two USD testnet feeds: decimals, freshness and asset keys (`tests/reflector.rs`).
 
 ### Changed
 

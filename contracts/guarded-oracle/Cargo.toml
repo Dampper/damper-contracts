@@ -15,5 +15,6 @@ doctest = false
 soroban-sdk = { workspace = true }
 
 [dev-dependencies]
+kanatoko = { version = "30.1.2", default-features = false, features = ["capture"] }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
