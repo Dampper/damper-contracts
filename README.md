@@ -122,6 +122,8 @@ It prices the testnet XLM contract with a 15%/hour upward policy, a cost gate (t
 - the keeper then read XLM's real mainnet order book (about $403.5k to push the price up 10x), compared it with a $50M exposure (ratio 8.1x, under the new 10x bar) and published that evidence at ledger 5,891,698, raising `gate-tight`; the quote stayed on the tight rate;
 - fresh evidence against a $30k exposure instead (ratio 134x, clearing the bar) was published at ledger 5,891,708. The effective rate returned to the policy's 15%/hour and the quote read $1.0664041 — the keeper's own evidence-freshness guard correctly refused to republish over evidence it had just sent as still fresh, so this step used `publish_evidence` directly as the keeper key instead of a second keeper pass.
 
+By 2026-12-28 those feeds had gone stale (unset since 24 November), so the oracle had no quote at all. Brought back live: all three feeds were set to XLM's real mainnet mid, $0.1100910 (ledgers 6,488,369–6,488,371), the keeper's poke moved the anchor to it in one step since the policy leaves the downward direction free (ledger 6,488,372), `seed_anchor` was also called directly for a clean re-seed (ledger 6,489,071), and fresh evidence was published against the same $30k exposure (ledger 6,489,081). This time real cost had fallen with the price: pushing up now costs $289.9k, only 9.66x the exposure, under the 10x bar, so the gate stayed on the tight rate — the same mechanism as above, now shown holding in the direction that keeps it tight rather than the one that opens it.
+
 ## Roadmap
 
 - **M1** — pool scanner over mainnet Blend pools (backend) ✓, YieldBlox replay test ✓, anchor clamp ✓
