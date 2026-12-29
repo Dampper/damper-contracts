@@ -175,3 +175,10 @@ pub fn gate_no_looser(current: &Gate, new: &Gate) -> bool {
         && new.min_cost_ratio_bps >= current.min_cost_ratio_bps
         && new.max_evidence_age <= current.max_evidence_age
 }
+
+/// True when `new` cannot let `lastprice` serve a stale quote for longer than `current` already
+/// could, so the change applies at once; a longer grace window is a loosening and is queued
+/// like any other.
+pub fn quorum_grace_no_looser(current: u64, new: u64) -> bool {
+    new <= current
+}

@@ -22,6 +22,19 @@ More documentation:
 - [Decision records](docs/adr/README.md): why it is built this way
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
 
+## Verify it yourself
+
+Do not take any of the numbers below on faith — each is reproducible in under two minutes.
+
+| Claim | Check it | Takes |
+|---|---|---|
+| The YieldBlox replay numbers are real test output, not illustrative | `cargo test replay` ([`replay.rs`](contracts/guarded-oracle/src/replay.rs)) | ~10s |
+| The clamp and gate actually block every attack row in that table | `cargo test` — unit, property and mutation suite ([docs/TESTING.md](docs/TESTING.md)) | ~1 min |
+| The testnet demo is live right now, not a screenshot | `stellar contract invoke --id CCBCV5NCMEDCW4WPWF45P36JXZ7VV3QJR5T4X3CICJPGRYRDXKH636GQ --network testnet --source-account <any> -- status` | ~5s |
+| The deployed demo's gate state and its evidence are genuine, not hand-picked | [oracle-status.json](https://raw.githubusercontent.com/Dampper/damper-backend/keeper-state/oracle-status.json) | instant |
+
+**Facts at a glance:** unaudited · no mainnet deployment · the testnet demo's feeds are admin-settable mocks, not real upstream oracles · the deployed demo oracle predates this source's admin-transfer/delay feature and can never be upgraded in place, since a Blend pool's oracle address is fixed at creation ([issue #10](https://github.com/Dampper/damper-contracts/issues/10)) · no outside security review yet.
+
 ## Why
 
 On 2026-02-22 the YieldBlox DAO pool on Blend V2 lost about $10.2M. The pool accepted USTRY as collateral, priced by Reflector from trades on the Stellar DEX. The USTRY/USDC market had almost no volume, so a single trade moved the price from about $1.06 to $106.74, and the pool lent against the inflated value ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain), [Rekt](https://rekt.news/yieldblox-rekt)). About $7.3M was only contained because Stellar validators quarantined the attacker's accounts ([Blockaid](https://blockaid.io/blog/73-quarantined-how-blockaid-and-stellar-validators-contained-a-10m-price-manipulation-attack)).
@@ -51,6 +64,7 @@ What made it possible, and is still true of Blend V2 today:
 | Anchor clamp | done | Per asset, the quote may sit at most `anchor × (1 ± rate × min(elapsed, window) / 1h)` away from a stored anchor. Collateral assets bound upward moves and let drops through; debt assets the reverse. The anchor moves only through `poke`, which only the keeper address can call and which does nothing within 300 s of the last move. |
 | Per-asset policy | done | `set_policy(asset, {up_bps_per_hour, down_bps_per_hour, window_secs})`; `UNBOUNDED` disables a direction. A policy without a seeded anchor returns no price (fails closed). |
 | Manipulation-cost gate | done | Per asset, the keeper publishes what it costs to push the price up or down about 10x and what that would unlock. A bounded direction keeps its policy rate only while fresh evidence says the attack is uneconomic; otherwise it falls to a tight rate. It can only tighten, and never bounds a direction the policy leaves free. |
+| Quorum grace | done | `set_quorum_grace(asset, secs)` lets `lastprice` keep serving the anchor for up to a bounded, per-asset window after quorum is lost, instead of reverting every pool action on that asset at once. Off by default; a longer window is a loosening and waits out the delay like any other ([ADR 0009](docs/adr/0009-quorum-grace.md)). |
 | YieldBlox replay | done | See below. Runs against a minimal lending pool, not Blend itself. |
 
 ### YieldBlox replay
@@ -72,12 +86,14 @@ What made it possible, and is still true of Blend V2 today:
 | Cost gate, best evidence a compromised keeper could publish | returns the policy rate, never looser |
 | Real crash (−53% in one round) | reaches the pool in full, so liquidations still work |
 | Policy set, anchor not seeded | no price; borrows revert |
+| Quorum lost (feeds go quiet, not manipulated), grace window set | still quotes the anchor; a liquidation (the same call as any other pool action) still works |
+| Quorum lost past the grace window | no price; borrows revert, same as with no grace at all |
 
 The fourth row is the reason the clamp exists: a median cannot help when several feeds derive from the same thin market. Mutation checks confirm the tests can fail (16 deliberate bugs, each caught, except one that no input can distinguish; two were caught only by the fuzz tests; see [docs/TESTING.md](docs/TESTING.md)). Earlier checks: disabling the clamp breaks 4 replay tests, replacing the median with "first source" breaks 3, and for the gate, ignoring it breaks 3, keeping the policy rate on missing evidence breaks 7, letting the tight rate loosen a policy breaks 1, and never expiring evidence breaks 2.
 
 ### Open design questions
 
-- **Failing closed vs. open.** Blend unwraps `lastprice`; `None` reverts every pool action touching that asset, including liquidations. The clamp is meant to keep quoting a bounded price rather than return `None`, but the right behaviour when quorum is lost is still open.
+- **Failing closed vs. open.** Blend unwraps `lastprice`; `None` reverts every pool action touching that asset, including liquidations. `set_quorum_grace(asset, secs)` now lets an asset keep serving its last known quote for a bounded window after it loses quorum, off by default, queued behind the delay like any other loosening ([ADR 0009](docs/adr/0009-quorum-grace.md)). What is still open: how long a window is reasonable is an operator choice, not a contract default, and the fallback has not yet been added to the stateful fuzz test as an operation of its own.
 - **Sustained manipulation drags the anchor.** The clamp turns a one-trade exploit into one that costs the attacker a day of holding a pumped price. It does not make manipulation impossible. The cost gate tightens the rate where holding a price is cheap (about $122k borrowable after 24 hours on a thin market, against about $350k), but it rests on an estimate of cost, and a deep market can be thinned.
 - **Rates need real data.** The testnet demo's XLM rates are now fitted to 180 days of real XLM/USDC trade history and the backend scanner's own risk tiers rather than picked for legibility; see [ADR 0005](docs/adr/0005-rates-fitted-to-real-data.md). A different asset, or a different market regime, needs its own pull of that analysis — nothing here is permanent, and these numbers are a demo's, not a contract default.
 - **`poke` is not permissionless.** Each poke moves the anchor to the current quote, so whoever pokes chooses how fast the anchor compounds. Under a held 5%/hour pump, poking every five minutes takes the anchor to 3.3x in a day, while an unpoked band stops at 2.2x. Letting an attacker choose the first would hand them the faster path, so only a configured keeper can poke. If the keeper stops, the anchor goes stale and quotes get more cautious.
@@ -88,7 +104,7 @@ The fourth row is the reason the clamp exists: a median cannot help when several
 
 Implements the SEP-40 read interface: `base`, `assets`, `decimals`, `resolution`, `price`, `prices`, `lastprice`. `price` and `prices` read a bounded history of the last 64 quotes the keeper poked, never read by `lastprice` ([ADR 0007](docs/adr/0007-bounded-price-history.md)); Blend only calls `lastprice` and `decimals`.
 
-Admin: `set_sources(asset, Vec<(upstream_oracle, upstream_asset)>)`, `set_policy(asset, policy)`, `seed_anchor(asset)`, `set_keeper(address)`, `set_gate(asset, gate)`, `propose_admin(new)` (accepted by `new` with `accept_admin()`), `set_delay(secs)`, `apply_change(change)`, `cancel_change(change)`. Setting up a new asset applies at once; any later change that would loosen its protection is announced and waits out a delay, 24 hours by default ([ADR 0008](docs/adr/0008-admin-transfer-and-delayed-loosening.md)). Keeper (the admin until `set_keeper` is called): `poke(asset)`, `publish_evidence(asset, up_cost, up_exposure, down_cost, down_exposure)`. Views: `sources`, `config`, `policy`, `anchor`, `keeper`, `gate`, `evidence`, `pending_admin`, `delay`, `pending_change`, `effective_policy` (the policy after the gate), `raw_price` (the median before any clamp), and `status` (the seven of these a keeper reads, as one tuple: `policy`, `effective_policy`, `anchor`, `raw_price`, `lastprice`, `gate`, `evidence`).
+Admin: `set_sources(asset, Vec<(upstream_oracle, upstream_asset)>)`, `set_policy(asset, policy)`, `seed_anchor(asset)`, `set_keeper(address)`, `set_gate(asset, gate)`, `set_quorum_grace(asset, secs)`, `propose_admin(new)` (accepted by `new` with `accept_admin()`), `set_delay(secs)`, `apply_change(change)`, `cancel_change(change)`. Setting up a new asset applies at once; any later change that would loosen its protection is announced and waits out a delay, 24 hours by default ([ADR 0008](docs/adr/0008-admin-transfer-and-delayed-loosening.md)), including a longer quorum grace window ([ADR 0009](docs/adr/0009-quorum-grace.md)). Keeper (the admin until `set_keeper` is called): `poke(asset)`, `publish_evidence(asset, up_cost, up_exposure, down_cost, down_exposure)`. Views: `sources`, `config`, `policy`, `anchor`, `keeper`, `gate`, `evidence`, `quorum_grace`, `pending_admin`, `delay`, `pending_change`, `effective_policy` (the policy after the gate), `raw_price` (the median before any clamp), and `status` (the seven of these a keeper reads, as one tuple: `policy`, `effective_policy`, `anchor`, `raw_price`, `lastprice`, `gate`, `evidence`).
 
 ## Build and test
 
@@ -121,6 +137,8 @@ It prices the testnet XLM contract with a 15%/hour upward policy, a cost gate (t
 - with the rates refitted (`set_policy` at ledger 5,891,654, `set_gate` at ledger 5,891,656) and the anchor reseeded to $1.06 at ledger 5,891,679, all three feeds were pumped to $106.74 (ledger 5,891,684). With no fresh evidence the effective upward rate is the tight 1.5%/hour;
 - the keeper then read XLM's real mainnet order book (about $403.5k to push the price up 10x), compared it with a $50M exposure (ratio 8.1x, under the new 10x bar) and published that evidence at ledger 5,891,698, raising `gate-tight`; the quote stayed on the tight rate;
 - fresh evidence against a $30k exposure instead (ratio 134x, clearing the bar) was published at ledger 5,891,708. The effective rate returned to the policy's 15%/hour and the quote read $1.0664041 — the keeper's own evidence-freshness guard correctly refused to republish over evidence it had just sent as still fresh, so this step used `publish_evidence` directly as the keeper key instead of a second keeper pass.
+
+By 2026-12-28 those feeds had gone stale (unset since 24 November), so the oracle had no quote at all. Brought back live: all three feeds were set to XLM's real mainnet mid, $0.1100910 (ledgers 6,488,369–6,488,371), the keeper's poke moved the anchor to it in one step since the policy leaves the downward direction free (ledger 6,488,372), `seed_anchor` was also called directly for a clean re-seed (ledger 6,489,071), and fresh evidence was published against the same $30k exposure (ledger 6,489,081). This time real cost had fallen with the price: pushing up now costs $289.9k, only 9.66x the exposure, under the 10x bar, so the gate stayed on the tight rate — the same mechanism as above, now shown holding in the direction that keeps it tight rather than the one that opens it.
 
 ## Roadmap
 

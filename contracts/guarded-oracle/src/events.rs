@@ -47,6 +47,16 @@ pub struct KeeperSet {
     pub keeper: Address,
 }
 
+/// Admin set how long, after `asset` loses quorum, `lastprice` may still serve its last known
+/// quote before failing closed like today. Zero (the default) fails closed at once.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct QuorumGraceSet {
+    #[topic]
+    pub asset: Asset,
+    pub secs: u64,
+}
+
 /// Admin set an asset's anchor to the current unclamped median: the one moment the clamp
 /// trusts the upstreams outright.
 #[contractevent]

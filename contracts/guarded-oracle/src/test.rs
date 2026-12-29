@@ -1543,3 +1543,165 @@ mod control {
         assert_eq!(s.oracle.policy(&s.asset).unwrap().up_bps_per_hour, 5_000);
     }
 }
+
+// ---------------------------------------------------------------- quorum grace (issue #11)
+
+mod quorum_grace {
+    use super::{feed, setup, MockFeedClient, Setup, MAX_AGE, NOW};
+    use crate::{Change, ChangeValue, OracleError, Pending, Policy, DEFAULT_DELAY_SECS, UNBOUNDED};
+    use soroban_sdk::{testutils::Ledger, vec};
+
+    const DAY: u64 = DEFAULT_DELAY_SECS;
+    const WEEK: u64 = 7 * 24 * 3600;
+
+    fn policy() -> Policy {
+        Policy {
+            up_bps_per_hour: 500,
+            down_bps_per_hour: UNBOUNDED,
+            window_secs: 86_400,
+        }
+    }
+
+    /// Two feeds, quorum two, policy set and the anchor seeded on a calm market.
+    fn armed() -> (Setup<'static>, [MockFeedClient<'static>; 2]) {
+        let s = setup(2);
+        let feeds = [feed(&s.env, 7), feed(&s.env, 7)];
+        for f in &feeds {
+            f.set(&s.asset, &10_000_000, &NOW);
+        }
+        s.oracle.set_sources(
+            &s.asset,
+            &vec![
+                &s.env,
+                (feeds[0].address.clone(), s.asset.clone()),
+                (feeds[1].address.clone(), s.asset.clone()),
+            ],
+        );
+        s.oracle.set_policy(&s.asset, &policy());
+        s.oracle.seed_anchor(&s.asset);
+        (s, feeds)
+    }
+
+    fn err(e: OracleError) -> soroban_sdk::Error {
+        soroban_sdk::Error::from_contract_error(e as u32)
+    }
+
+    fn at(s: &Setup, t: u64) {
+        s.env.ledger().set_timestamp(t);
+    }
+
+    #[test]
+    fn defaults_to_failing_closed_exactly_as_before_this_setting_existed() {
+        let (s, _) = armed();
+        assert_eq!(s.oracle.quorum_grace(&s.asset), 0);
+        at(&s, NOW + MAX_AGE + 1); // neither feed republished: quorum lost
+        assert_eq!(s.oracle.lastprice(&s.asset), None);
+    }
+
+    #[test]
+    fn grace_serves_the_last_known_quote_until_it_expires() {
+        let (s, _) = armed();
+        s.oracle.set_quorum_grace(&s.asset, &3_600);
+        let anchor = s.oracle.anchor(&s.asset).unwrap();
+
+        at(&s, NOW + MAX_AGE + 1_000); // past max_age: quorum really is lost
+        assert_eq!(s.oracle.raw_price(&s.asset), None, "quorum really is lost");
+        let quote = s.oracle.lastprice(&s.asset).unwrap();
+        assert_eq!(
+            (quote.price, quote.timestamp),
+            (anchor.price, anchor.timestamp)
+        );
+
+        at(&s, NOW + 3_601); // past the grace window too
+        assert_eq!(s.oracle.lastprice(&s.asset), None);
+    }
+
+    #[test]
+    fn requires_a_seeded_anchor() {
+        // a policy with no anchor yet: there is no "last known quote" to fall back to.
+        let s = setup(2);
+        s.oracle.set_policy(&s.asset, &policy());
+        s.oracle.set_quorum_grace(&s.asset, &WEEK);
+        assert_eq!(s.oracle.lastprice(&s.asset), None);
+    }
+
+    #[test]
+    fn a_policy_less_asset_ignores_quorum_grace() {
+        let s = setup(2);
+        s.oracle.set_quorum_grace(&s.asset, &3_600); // settable even with nothing to apply to
+        assert_eq!(
+            s.oracle.lastprice(&s.asset),
+            None,
+            "no sources at all: no quorum, no policy"
+        );
+    }
+
+    #[test]
+    fn first_setting_applies_at_once_even_if_large() {
+        let (s, _) = armed();
+        s.oracle.set_quorum_grace(&s.asset, &(2 * 86_400));
+        assert_eq!(s.oracle.quorum_grace(&s.asset), 2 * 86_400);
+        assert_eq!(
+            s.oracle
+                .pending_change(&Change::QuorumGrace(s.asset.clone())),
+            None
+        );
+    }
+
+    #[test]
+    fn lowering_the_grace_applies_at_once() {
+        let (s, _) = armed();
+        s.oracle.set_quorum_grace(&s.asset, &7_200);
+        s.oracle.set_quorum_grace(&s.asset, &1_800);
+        assert_eq!(s.oracle.quorum_grace(&s.asset), 1_800);
+        assert_eq!(
+            s.oracle
+                .pending_change(&Change::QuorumGrace(s.asset.clone())),
+            None
+        );
+    }
+
+    #[test]
+    fn raising_the_grace_waits_out_the_delay() {
+        let (s, _) = armed();
+        s.oracle.set_quorum_grace(&s.asset, &1_800);
+        let change = Change::QuorumGrace(s.asset.clone());
+
+        s.oracle.set_quorum_grace(&s.asset, &7_200);
+        assert_eq!(
+            s.oracle.quorum_grace(&s.asset),
+            1_800,
+            "a pool sees no change yet"
+        );
+        assert_eq!(
+            s.oracle.pending_change(&change),
+            Some(Pending {
+                value: ChangeValue::QuorumGrace(7_200),
+                eta: NOW + DAY,
+            })
+        );
+
+        at(&s, NOW + DAY - 1);
+        assert_eq!(
+            s.oracle.try_apply_change(&change),
+            Err(Ok(err(OracleError::TooEarly)))
+        );
+        assert_eq!(s.oracle.quorum_grace(&s.asset), 1_800);
+
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&change);
+        assert_eq!(s.oracle.quorum_grace(&s.asset), 7_200);
+        assert_eq!(s.oracle.pending_change(&change), None);
+    }
+
+    #[test]
+    fn rejects_a_grace_longer_than_the_max_window() {
+        let (s, _) = armed();
+        assert_eq!(
+            s.oracle.try_set_quorum_grace(&s.asset, &(WEEK + 1)),
+            Err(Ok(err(OracleError::InvalidQuorumGrace)))
+        );
+        s.oracle.set_quorum_grace(&s.asset, &WEEK); // exactly the max is fine
+        assert_eq!(s.oracle.quorum_grace(&s.asset), WEEK);
+    }
+}
