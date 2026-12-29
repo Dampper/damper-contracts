@@ -128,6 +128,7 @@ pub enum Change {
     /// Re-seeding an anchor that already exists.
     Anchor(Asset),
     Delay,
+    QuorumGrace(Asset),
 }
 
 /// The value a queued change will set: exactly what `apply_change` writes.
@@ -139,6 +140,7 @@ pub enum ChangeValue {
     Gate(Gate),
     Anchor(i128),
     Delay(u64),
+    QuorumGrace(u64),
 }
 
 /// A queued change and the earliest ledger time it can be applied.
@@ -169,4 +171,5 @@ pub enum OracleError {
     /// `accept_admin` with no transfer proposed.
     NoPendingAdmin = 12,
     InvalidDelay = 13,
+    InvalidQuorumGrace = 14,
 }

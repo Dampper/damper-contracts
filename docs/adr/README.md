@@ -12,3 +12,4 @@ Short notes on why the contract is built the way it is. Each records the context
 | [0006](0006-coverage-guided-fuzzing.md) | Coverage-guided fuzzing of the pure price math, alongside the property tests | Accepted |
 | [0007](0007-bounded-price-history.md) | A bounded price history, written by the keeper's pokes | Accepted |
 | [0008](0008-admin-transfer-and-delayed-loosening.md) | Two-step admin transfer, and a delay on every change that loosens protection | Accepted |
+| [0009](0009-quorum-grace.md) | A bounded fallback to the last known quote when an asset loses quorum, off by default | Accepted |

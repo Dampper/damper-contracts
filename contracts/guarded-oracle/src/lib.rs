@@ -30,7 +30,7 @@ use soroban_sdk::{
 
 pub use events::{
     AdminChanged, AdminProposed, AnchorSeeded, ChangeApplied, ChangeCancelled, ChangeQueued,
-    DelaySet, EvidencePublished, GateSet, KeeperSet, Poked, PolicySet, SourcesSet,
+    DelaySet, EvidencePublished, GateSet, KeeperSet, Poked, PolicySet, QuorumGraceSet, SourcesSet,
 };
 pub use types::{
     Anchor, Asset, AssetStatus, Change, ChangeValue, Config, Evidence, Gate, OracleError, Pending,
@@ -82,6 +82,7 @@ pub(crate) enum DataKey {
     PendingAdmin,
     Delay,
     Pending(Change),
+    QuorumGrace(Asset),
 }
 
 #[contract]
@@ -247,6 +248,34 @@ impl GuardedOracle {
     pub fn effective_policy(env: Env, asset: Asset) -> Option<Policy> {
         let policy = Self::policy(env.clone(), asset.clone())?;
         Some(apply_gate(&env, &asset, policy))
+    }
+
+    /// Admin: how long, in seconds, `lastprice` may keep serving `asset`'s last known quote
+    /// after it loses quorum, before failing closed as every asset does by default (0). Only
+    /// takes effect once the asset has a seeded anchor: that is the "last known quote" served,
+    /// since every poke moves the anchor to the quote it just computed (ADR 0009). A first
+    /// setting, or one that is not longer than the current one, applies at once; a longer grace
+    /// is a loosening and is queued behind the delay like any other
+    /// (`aggregate::quorum_grace_no_looser`).
+    pub fn set_quorum_grace(env: Env, asset: Asset, secs: u64) {
+        load_config(&env).admin.require_auth();
+        if secs > MAX_WINDOW_SECS {
+            panic_with_error!(&env, OracleError::InvalidQuorumGrace);
+        }
+        match load_quorum_grace_opt(&env, &asset) {
+            Some(current) if !aggregate::quorum_grace_no_looser(current, secs) => queue(
+                &env,
+                Change::QuorumGrace(asset),
+                ChangeValue::QuorumGrace(secs),
+            ),
+            _ => write_quorum_grace(&env, &asset, secs),
+        }
+    }
+
+    /// Seconds `lastprice` may keep serving `asset`'s last known quote after it loses quorum.
+    /// Zero, the default, fails closed at once.
+    pub fn quorum_grace(env: Env, asset: Asset) -> u64 {
+        load_quorum_grace(&env, &asset)
     }
 
     // ---------------------------------------------------------------- control (ADR 0008)
@@ -449,22 +478,40 @@ impl GuardedOracle {
     }
 
     /// The median of fresh upstream prices, bounded by the asset's policy when it has one.
-    /// `None` when too few upstreams answer, or when a policy exists but no anchor has
-    /// been seeded. The returned timestamp is the oldest price used, so staleness checks
-    /// downstream stay conservative.
+    /// `None` when too few upstreams answer and quorum grace does not cover it (the default:
+    /// zero, failing closed at once), or when a policy exists but no anchor has been seeded.
+    /// The returned timestamp is the oldest price used, so staleness checks downstream stay
+    /// conservative.
     pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
-        let median = median_price(&env, asset.clone())?;
         let Some(policy) = Self::policy(env.clone(), asset.clone()) else {
-            return Some(median);
+            return median_price(&env, asset);
         };
-        let anchor = load_anchor(&env, &asset)?;
-        let elapsed = env.ledger().timestamp().saturating_sub(anchor.timestamp);
-        let policy = apply_gate(&env, &asset, policy);
-        let price = aggregate::clamp(median.price, anchor.price, elapsed, &policy);
-        Some(PriceData {
-            price,
-            timestamp: median.timestamp,
-        })
+        match median_price(&env, asset.clone()) {
+            Some(median) => {
+                let anchor = load_anchor(&env, &asset)?;
+                let elapsed = env.ledger().timestamp().saturating_sub(anchor.timestamp);
+                let policy = apply_gate(&env, &asset, policy);
+                let price = aggregate::clamp(median.price, anchor.price, elapsed, &policy);
+                Some(PriceData {
+                    price,
+                    timestamp: median.timestamp,
+                })
+            }
+            // quorum lost: serve the last known quote for up to the asset's grace window,
+            // never further back than it (see `set_quorum_grace`, ADR 0009).
+            None => {
+                let grace = load_quorum_grace(&env, &asset);
+                if grace == 0 {
+                    return None;
+                }
+                let anchor = load_anchor(&env, &asset)?;
+                let age = env.ledger().timestamp().saturating_sub(anchor.timestamp);
+                (age <= grace).then_some(PriceData {
+                    price: anchor.price,
+                    timestamp: anchor.timestamp,
+                })
+            }
+        }
     }
 
     /// Everything a keeper reads for one asset, in one call instead of the seven separate
@@ -529,6 +576,7 @@ fn keep_alive(env: &Env, asset: &Asset) {
         DataKey::Gate(asset.clone()),
         DataKey::Evidence(asset.clone()),
         DataKey::History(asset.clone()),
+        DataKey::QuorumGrace(asset.clone()),
     ] {
         if persistent.has(&key) {
             persistent.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
@@ -579,6 +627,29 @@ fn store_anchor(env: &Env, asset: &Asset, price: i128) {
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
+fn load_quorum_grace_opt(env: &Env, asset: &Asset) -> Option<u64> {
+    env.storage()
+        .persistent()
+        .get(&DataKey::QuorumGrace(asset.clone()))
+}
+
+fn load_quorum_grace(env: &Env, asset: &Asset) -> u64 {
+    load_quorum_grace_opt(env, asset).unwrap_or(0)
+}
+
+fn write_quorum_grace(env: &Env, asset: &Asset, secs: u64) {
+    events::QuorumGraceSet {
+        asset: asset.clone(),
+        secs,
+    }
+    .publish(env);
+    let key = DataKey::QuorumGrace(asset.clone());
+    env.storage().persistent().set(&key, &secs);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
 fn load_delay(env: &Env) -> u64 {
     env.storage()
         .instance()
@@ -615,6 +686,9 @@ fn write_change(env: &Env, change: Change, value: ChangeValue) {
         (Change::Gate(asset), ChangeValue::Gate(gate)) => write_gate(env, &asset, &gate),
         (Change::Anchor(asset), ChangeValue::Anchor(price)) => write_seed(env, &asset, price),
         (Change::Delay, ChangeValue::Delay(secs)) => write_delay(env, secs),
+        (Change::QuorumGrace(asset), ChangeValue::QuorumGrace(secs)) => {
+            write_quorum_grace(env, &asset, secs)
+        }
         _ => unreachable!("queue only pairs a change with its own kind of value"),
     }
 }

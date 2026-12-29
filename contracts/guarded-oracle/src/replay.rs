@@ -594,3 +594,53 @@ fn bad_gates_and_bad_evidence_are_rejected() {
         "zero exposure is allowed"
     );
 }
+
+// ------------------------------------------------------------------ quorum grace (issue #11)
+
+#[test]
+fn quorum_grace_lets_a_liquidation_through_briefly_after_quorum_is_lost() {
+    let w = World::new();
+    let oracle = w.damper(2);
+    oracle.set_policy(&w.ustry, &collateral_policy());
+    oracle.seed_anchor(&w.ustry); // calm market: anchor = $1.06
+    oracle.set_quorum_grace(&w.ustry, &3600);
+    let pool = w.pool(&oracle.address);
+
+    // every feed goes silent -- not manipulated, just gone -- and nothing republishes them
+    w.advance(MAX_AGE + 1800);
+    assert!(
+        oracle.raw_price(&w.ustry).is_none(),
+        "quorum really is lost"
+    );
+    assert_eq!(oracle.lastprice(&w.ustry).unwrap().price, USTRY_REAL);
+    // the same call Blend makes for every pool action, liquidations included, still succeeds
+    assert!(pool.try_borrow(&w.usdc, &SCALAR).is_ok());
+}
+
+#[test]
+fn the_grace_window_still_fails_closed_once_it_expires() {
+    let w = World::new();
+    let oracle = w.damper(2);
+    oracle.set_policy(&w.ustry, &collateral_policy());
+    oracle.seed_anchor(&w.ustry);
+    oracle.set_quorum_grace(&w.ustry, &3600);
+    let pool = w.pool(&oracle.address);
+
+    w.advance(3601); // past the grace window too, not just past max_age
+    assert_eq!(oracle.lastprice(&w.ustry), None);
+    assert!(pool.try_borrow(&w.usdc, &SCALAR).is_err());
+}
+
+#[test]
+fn without_quorum_grace_quorum_loss_still_fails_closed_at_once() {
+    // the default (0) behaves exactly as before this setting existed.
+    let w = World::new();
+    let oracle = w.damper(2);
+    oracle.set_policy(&w.ustry, &collateral_policy());
+    oracle.seed_anchor(&w.ustry);
+    let pool = w.pool(&oracle.address);
+
+    w.advance(MAX_AGE + 1);
+    assert_eq!(oracle.lastprice(&w.ustry), None);
+    assert!(pool.try_borrow(&w.usdc, &SCALAR).is_err());
+}
