@@ -22,6 +22,19 @@ More documentation:
 - [Decision records](docs/adr/README.md): why it is built this way
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
 
+## Verify it yourself
+
+Do not take any of the numbers below on faith — each is reproducible in under two minutes.
+
+| Claim | Check it | Takes |
+|---|---|---|
+| The YieldBlox replay numbers are real test output, not illustrative | `cargo test replay` ([`replay.rs`](contracts/guarded-oracle/src/replay.rs)) | ~10s |
+| The clamp and gate actually block every attack row in that table | `cargo test` — unit, property and mutation suite ([docs/TESTING.md](docs/TESTING.md)) | ~1 min |
+| The testnet demo is live right now, not a screenshot | `stellar contract invoke --id CCBCV5NCMEDCW4WPWF45P36JXZ7VV3QJR5T4X3CICJPGRYRDXKH636GQ --network testnet --source-account <any> -- status` | ~5s |
+| The deployed demo's gate state and its evidence are genuine, not hand-picked | [oracle-status.json](https://raw.githubusercontent.com/Dampper/damper-backend/keeper-state/oracle-status.json) | instant |
+
+**Facts at a glance:** unaudited · no mainnet deployment · the testnet demo's feeds are admin-settable mocks, not real upstream oracles · the deployed demo oracle predates this source's admin-transfer/delay feature and can never be upgraded in place, since a Blend pool's oracle address is fixed at creation ([issue #10](https://github.com/Dampper/damper-contracts/issues/10)) · no outside security review yet.
+
 ## Why
 
 On 2026-02-22 the YieldBlox DAO pool on Blend V2 lost about $10.2M. The pool accepted USTRY as collateral, priced by Reflector from trades on the Stellar DEX. The USTRY/USDC market had almost no volume, so a single trade moved the price from about $1.06 to $106.74, and the pool lent against the inflated value ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain), [Rekt](https://rekt.news/yieldblox-rekt)). About $7.3M was only contained because Stellar validators quarantined the attacker's accounts ([Blockaid](https://blockaid.io/blog/73-quarantined-how-blockaid-and-stellar-validators-contained-a-10m-price-manipulation-attack)).
