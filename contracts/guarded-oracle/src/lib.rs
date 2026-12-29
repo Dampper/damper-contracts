@@ -20,6 +20,8 @@ extern crate std;
 #[cfg(test)]
 mod fuzz;
 #[cfg(test)]
+mod reflector_test;
+#[cfg(test)]
 mod replay;
 #[cfg(test)]
 mod test;

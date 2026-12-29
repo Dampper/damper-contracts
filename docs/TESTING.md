@@ -1,10 +1,11 @@
 # Testing
 
-The oracle is tested in five layers, from specific to general. A change to how a price is computed, bounded or refused should be covered by each layer it touches.
+The oracle is tested in six layers, from specific to general. A change to how a price is computed, bounded or refused should be covered by each layer it touches.
 
 | Layer | Where | What it answers |
 | --- | --- | --- |
 | Unit tests | [`test.rs`](../contracts/guarded-oracle/src/test.rs) | Does each function do what it says in the cases we thought of? |
+| Real-upstream integration | [`reflector_test.rs`](../contracts/guarded-oracle/src/reflector_test.rs) | Do the contract's assumptions about an upstream hold against Reflector's real bytecode, not just our own mock? |
 | Replay | [`replay.rs`](../contracts/guarded-oracle/src/replay.rs) | Would the February 2026 YieldBlox exploit have worked against it? |
 | Property tests | [`fuzz.rs`](../contracts/guarded-oracle/src/fuzz.rs) | Does a rule hold for *every* input a realistic generator can produce, including the extremes of every type? |
 | Stateful fuzzing | [`fuzz.rs`](../contracts/guarded-oracle/src/fuzz.rs) | Does the deployed contract keep its promises under any sequence of events? |
@@ -115,6 +116,18 @@ Two of these were missed by the unit tests and found by the fuzz tests, and the 
   - A **zero `min_cost_ratio_bps`** (already rejected by `set_gate`, so unreachable through it) made a free, non-positive-cost attack against real exposure read as *uneconomic* in `aggregate::uneconomic` — the opposite of what the function means by that word. The independent reference (`exact_uneconomic`) already had the guard the real function was missing; `uneconomic` now has it too.
 
   All three share a shape: coverage-guided fuzzing decodes bytes straight into a function's full parameter type, with no generator standing between it and a value no caller was ever expected to pass. That is exactly where it earns its keep over random sampling of a realistic domain — and exactly why each fix is paired with a regression test using the literal input the fuzzer found (`a_non_positive_anchor_falls_back_to_the_floor_instead_of_a_wrong_sign`, `a_non_positive_price_still_floors_at_one_when_both_directions_are_unbounded`, `a_free_attack_against_real_exposure_is_never_uneconomic`), not left as fuzzer-only coverage.
+
+## Against Reflector's real contract (issue #15)
+
+Every other test's feed is `crate::test::MockFeed`: one call, `set(asset, price, timestamp)`, always 7 decimals. That proves "an admin-settable SEP-40 feed can back the oracle"; it cannot prove that assumption matches what Reflector, the upstream the whole YieldBlox incident and this contract's design are both about, actually does. [`reflector_test.rs`](../contracts/guarded-oracle/src/reflector_test.rs) runs Reflector's own real bytecode (`soroban_sdk::contractimport!`, see [`testdata/README.md`](../contracts/guarded-oracle/testdata/README.md) for exactly which deployment and version) inside the test `Env`, configures it the way an operator's `config` call would, and drives `median_price`/`lastprice` through the same `UpstreamClient` the contract uses for every real upstream — no special-casing for Reflector anywhere in `lib.rs`.
+
+It checks:
+
+- **decimals normalisation.** Reflector's real `decimals()` returns 14, not every other test's 7; `aggregate::normalize` rescales it to this oracle's own decimals correctly, numerically confirmed (not just type-checked).
+- **freshness.** A fresh price from Reflector quotes; one old enough to exceed `max_age`, using Reflector's own returned timestamp (not a synthetic one our mock would have used), correctly sinks to no quorum, exactly as a stale mock feed would.
+- **the clamp, unchanged.** A single upstream pumped 100x, read through Reflector's real contract instead of a mock, is bounded by the anchor clamp exactly as the YieldBlox replay shows against mocks.
+
+**What it found:** Reflector's `set_price(updates, timestamp)` takes `timestamp` in **milliseconds**; `lastprice`/`price`/`prices` return their `PriceData.timestamp` in **seconds** — a thousand-fold unit mismatch between the admin write path and the public read path that is not obvious from the SEP-40 spec and was only caught by driving the real contract instead of a hand-written stand-in. It does not affect this contract: `lib.rs` only ever reads `lastprice`'s output, in seconds, exactly what every other test's mock already assumed, and the test's own `set_price` helper documents and corrects for it. It would matter to anyone writing their own tool that calls `set_price` on a real Reflector contract.
 
 ## Not covered yet
 

@@ -108,9 +108,9 @@ Admin: `set_sources(asset, Vec<(upstream_oracle, upstream_asset)>)`, `set_policy
 
 ## Build and test
 
-The tests run in four layers: unit tests, the YieldBlox replay, property tests that check rules for every input, and a stateful fuzz test that throws random sequences of events at the deployed contract and checks its invariants after every step ([docs/TESTING.md](docs/TESTING.md)). A weekly workflow runs a much deeper search of these by random sampling, and separately, `cargo-fuzz` targets explore the clamp and the gate by code path instead ([ADR 0006](docs/adr/0006-coverage-guided-fuzzing.md)).
+The tests run in six layers: unit tests, an integration test against Reflector's real contract, the YieldBlox replay, property tests that check rules for every input, and a stateful fuzz test that throws random sequences of events at the deployed contract and checks its invariants after every step ([docs/TESTING.md](docs/TESTING.md)). A weekly workflow runs a much deeper search of these by random sampling, and separately, `cargo-fuzz` targets explore the clamp and the gate by code path instead ([ADR 0006](docs/adr/0006-coverage-guided-fuzzing.md)).
 
-`contracts/mock-feed` is an admin-settable SEP-40 feed for testnet demos and keeper tests; it must never back a real pool.
+`contracts/mock-feed` is an admin-settable SEP-40 feed for testnet demos and keeper tests; it must never back a real pool. [`reflector_test.rs`](contracts/guarded-oracle/src/reflector_test.rs) runs Reflector's own real bytecode in tests instead, to check this crate's assumptions about an upstream — decimals, freshness — against the real thing, not only that mock ([ADR 0010](docs/adr/0010-reflectors-real-contract-in-tests.md)).
 
 Requires Rust with the `wasm32v1-none` target and [`stellar-cli`](https://github.com/stellar/stellar-cli).
 

@@ -16,6 +16,7 @@ All notable changes to this repository are listed here. The format follows [Keep
 - Two-step admin transfer: `propose_admin(new)`, then `accept_admin()` signed by `new`, with `admin_proposed` and `admin_changed` events.
 - A delay on every change that would loosen an asset's protection: replacing sources, a policy or gate change that is not strictly tighter (binding a free direction counts as loosening), re-seeding an anchor, and shortening the delay are queued with their exact value, announced in a `change_queued` event, and applied with `apply_change` no sooner than the delay (24 hours by default, at most 30 days). `cancel_change` drops a queued change; `pending_change` shows it. Setting up a new asset and tightening apply at once, so the constructor and the operator page's setup are unchanged (ADR 0008).
 - `set_quorum_grace(asset, secs)`: once an asset loses quorum, `lastprice` may keep serving its last known quote (the anchor) for up to this many seconds before falling back to failing closed, as every asset does by default (0). Raising it is a loosening and is queued behind the delay like any other (ADR 0009).
+- Integration test against Reflector's real contract, fetched from a live testnet deployment and run inside the test `Env` with `soroban_sdk::contractimport!` instead of only our own mock feed. Found that Reflector's `set_price` takes its timestamp in milliseconds while `lastprice` returns seconds; this contract was already unaffected, since it only ever reads the latter (ADR 0010).
 
 ### Changed
 

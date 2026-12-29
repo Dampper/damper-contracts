@@ -12,6 +12,7 @@ Status of the contracts. The repository README carries the design; this file tra
 - **Historical lookups.** `price` and `prices` read a bounded history of the last 64 quotes, written by the keeper's pokes and never read by `lastprice` ([ADR 0007](docs/adr/0007-bounded-price-history.md)).
 - **Admin key risk.** Two-step admin transfer, and a delay on every change that would loosen an asset's protection, announced on-chain with its exact value ([ADR 0008](docs/adr/0008-admin-transfer-and-delayed-loosening.md)). A multisig or governance contract as the admin is the remaining step, and needs no contract change.
 - **Quorum loss.** `set_quorum_grace` lets `lastprice` keep serving the last known quote for a bounded, admin-set window after an asset loses quorum, off by default and queued behind the delay like any other loosening ([ADR 0009](docs/adr/0009-quorum-grace.md)).
+- **Tested against Reflector's real contract.** Decimals normalisation and freshness handling now run against Reflector's own, real bytecode (fetched from a live testnet deployment), not only our own mock feed ([ADR 0010](docs/adr/0010-reflectors-real-contract-in-tests.md)).
 
 ## Next
 
