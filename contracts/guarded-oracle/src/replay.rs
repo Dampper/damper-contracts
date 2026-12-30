@@ -644,3 +644,49 @@ fn without_quorum_grace_quorum_loss_still_fails_closed_at_once() {
     assert_eq!(oracle.lastprice(&w.ustry), None);
     assert!(pool.try_borrow(&w.usdc, &SCALAR).is_err());
 }
+
+// ------------------------------------------------------------------ emergency pause (issue #20)
+
+#[test]
+fn an_emergency_pause_instantly_caps_an_in_progress_pump() {
+    let w = World::new();
+    let oracle = w.damper(2);
+    oracle.set_policy(&w.ustry, &collateral_policy());
+    oracle.seed_anchor(&w.ustry); // calm market: anchor = $1.06
+    let pool = w.pool(&oracle.address);
+
+    w.advance(3600);
+    pump(&w); // every feed now reports $106.74
+
+    // the clamp alone still gives an hour of room; that is the gap a pause closes immediately
+    let unpaused = oracle.lastprice(&w.ustry).unwrap().price;
+    assert!(unpaused > USTRY_REAL, "got {unpaused}");
+
+    oracle.set_paused(&w.ustry, &true); // the incident response: pause now, don't wait on a new policy
+    assert_eq!(
+        oracle.lastprice(&w.ustry).unwrap().price,
+        USTRY_REAL,
+        "paused: frozen at the anchor, no room at all"
+    );
+    assert!(!w.drain(&pool));
+
+    // an honest borrow at the real, unpumped price still works while paused
+    assert!(pool.try_borrow(&w.usdc, &(50_000 * SCALAR)).is_ok());
+}
+
+#[test]
+fn pausing_does_not_stop_a_real_crash_reaching_the_pool() {
+    let w = World::new();
+    let oracle = w.damper(2);
+    oracle.set_policy(&w.ustry, &collateral_policy());
+    oracle.seed_anchor(&w.ustry);
+    oracle.set_paused(&w.ustry, &true);
+
+    w.advance(300);
+    w.publish([5_000_000, 5_000_000, 5_000_000]); // -53% in one round
+    assert_eq!(
+        oracle.lastprice(&w.ustry).unwrap().price,
+        5_000_000,
+        "a real drop must still reach the quote while paused, so liquidations keep working"
+    );
+}

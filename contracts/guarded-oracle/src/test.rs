@@ -1705,3 +1705,160 @@ mod quorum_grace {
         assert_eq!(s.oracle.quorum_grace(&s.asset), WEEK);
     }
 }
+
+// ---------------------------------------------------------------- pause (issue #20)
+
+mod pause {
+    use super::{feed, setup, MockFeedClient, Setup, NOW};
+    use crate::{Change, ChangeValue, OracleError, Pending, Policy, DEFAULT_DELAY_SECS, UNBOUNDED};
+    use soroban_sdk::{testutils::Ledger, vec};
+
+    const DAY: u64 = DEFAULT_DELAY_SECS;
+
+    fn policy() -> Policy {
+        Policy {
+            up_bps_per_hour: 500,
+            down_bps_per_hour: UNBOUNDED,
+            window_secs: 86_400,
+        }
+    }
+
+    /// One feed, a collateral policy and a seeded anchor on a calm market.
+    fn armed() -> (Setup<'static>, MockFeedClient<'static>) {
+        let s = setup(1);
+        let f = feed(&s.env, 7);
+        f.set(&s.asset, &10_000_000, &NOW);
+        s.oracle.set_sources(
+            &s.asset,
+            &vec![&s.env, (f.address.clone(), s.asset.clone())],
+        );
+        s.oracle.set_policy(&s.asset, &policy());
+        s.oracle.seed_anchor(&s.asset);
+        (s, f)
+    }
+
+    fn err(e: OracleError) -> soroban_sdk::Error {
+        soroban_sdk::Error::from_contract_error(e as u32)
+    }
+
+    fn at(s: &Setup, t: u64) {
+        s.env.ledger().set_timestamp(t);
+    }
+
+    #[test]
+    fn defaults_to_unpaused() {
+        let (s, _) = armed();
+        assert!(!s.oracle.paused(&s.asset));
+    }
+
+    #[test]
+    fn pausing_freezes_the_upward_band_at_the_anchor() {
+        let (s, f) = armed();
+        let anchor = s.oracle.anchor(&s.asset).unwrap().price;
+        s.oracle.set_paused(&s.asset, &true);
+
+        at(&s, NOW + 3_600); // an hour of room: without the pause, 5% of headroom
+        f.set(&s.asset, &50_000_000, &(NOW + 3_600)); // a 5x pump
+        assert_eq!(
+            s.oracle.lastprice(&s.asset).unwrap().price,
+            anchor,
+            "paused: must not move at all above the anchor"
+        );
+    }
+
+    #[test]
+    fn pausing_does_not_block_a_real_drop() {
+        let (s, f) = armed();
+        s.oracle.set_paused(&s.asset, &true);
+
+        at(&s, NOW + 300);
+        f.set(&s.asset, &5_000_000, &(NOW + 300)); // -50%, the down direction is free
+        assert_eq!(
+            s.oracle.lastprice(&s.asset).unwrap().price,
+            5_000_000,
+            "paused must only freeze the upside; a real crash still reaches the quote"
+        );
+    }
+
+    #[test]
+    fn a_policy_less_asset_ignores_pause() {
+        let s = setup(1);
+        let f = feed(&s.env, 7);
+        f.set(&s.asset, &10_000_000, &NOW);
+        s.oracle.set_sources(
+            &s.asset,
+            &vec![&s.env, (f.address.clone(), s.asset.clone())],
+        );
+        s.oracle.set_paused(&s.asset, &true); // settable even with nothing to apply to
+        assert_eq!(
+            s.oracle.lastprice(&s.asset).unwrap().price,
+            10_000_000,
+            "no policy: quoted raw, same as if never paused"
+        );
+    }
+
+    #[test]
+    fn pausing_applies_at_once_even_while_already_queued_or_paused() {
+        let (s, _) = armed();
+        s.oracle.set_paused(&s.asset, &true);
+        assert!(s.oracle.paused(&s.asset));
+        assert_eq!(
+            s.oracle.pending_change(&Change::Pause(s.asset.clone())),
+            None
+        );
+
+        s.oracle.set_paused(&s.asset, &true); // already paused: still applies at once
+        assert!(s.oracle.paused(&s.asset));
+        assert_eq!(
+            s.oracle.pending_change(&Change::Pause(s.asset.clone())),
+            None
+        );
+    }
+
+    #[test]
+    fn unpausing_waits_out_the_delay() {
+        let (s, _) = armed();
+        s.oracle.set_paused(&s.asset, &true);
+        let change = Change::Pause(s.asset.clone());
+
+        s.oracle.set_paused(&s.asset, &false);
+        assert!(s.oracle.paused(&s.asset), "a pool sees no change yet");
+        assert_eq!(
+            s.oracle.pending_change(&change),
+            Some(Pending {
+                value: ChangeValue::Pause(false),
+                eta: NOW + DAY,
+            })
+        );
+
+        at(&s, NOW + DAY - 1);
+        assert_eq!(
+            s.oracle.try_apply_change(&change),
+            Err(Ok(err(OracleError::TooEarly)))
+        );
+        assert!(s.oracle.paused(&s.asset));
+
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&change);
+        assert!(!s.oracle.paused(&s.asset));
+        assert_eq!(s.oracle.pending_change(&change), None);
+    }
+
+    #[test]
+    fn unpausing_resumes_normal_clamp_behaviour() {
+        let (s, f) = armed();
+        let anchor = s.oracle.anchor(&s.asset).unwrap().price;
+        s.oracle.set_paused(&s.asset, &true);
+        s.oracle.set_paused(&s.asset, &false);
+        at(&s, NOW + DAY);
+        s.oracle.apply_change(&Change::Pause(s.asset.clone()));
+
+        at(&s, NOW + DAY + 3_600);
+        f.set(&s.asset, &50_000_000, &(NOW + DAY + 3_600));
+        let quote = s.oracle.lastprice(&s.asset).unwrap().price;
+        assert!(
+            quote > anchor,
+            "unpaused: the usual band should allow some room again, got {quote}"
+        );
+    }
+}

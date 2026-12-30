@@ -182,3 +182,9 @@ pub fn gate_no_looser(current: &Gate, new: &Gate) -> bool {
 pub fn quorum_grace_no_looser(current: u64, new: u64) -> bool {
     new <= current
 }
+
+/// True unless `new` lifts a pause `current` had in place: pausing, or staying at whatever the
+/// pause already was, applies at once; only lifting one is a loosening, and waits out the delay.
+pub fn pause_no_looser(current: bool, new: bool) -> bool {
+    !current || new
+}

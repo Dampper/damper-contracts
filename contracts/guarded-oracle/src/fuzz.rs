@@ -868,6 +868,9 @@ impl Rig<'_> {
                         ChangeValue::QuorumGrace(_) => {
                             prop_assert!(false, "the rig never queues quorum grace")
                         }
+                        ChangeValue::Pause(_) => {
+                            prop_assert!(false, "the rig never queues a pause")
+                        }
                     }
                 } else {
                     prop_assert_eq!(o.pending_change(&change), pending);

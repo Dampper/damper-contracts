@@ -57,6 +57,16 @@ pub struct QuorumGraceSet {
     pub secs: u64,
 }
 
+/// Admin paused or unpaused `asset`: while paused, `lastprice` never quotes above the anchor,
+/// whatever the policy or gate would otherwise allow, though a real drop still reaches it.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PauseSet {
+    #[topic]
+    pub asset: Asset,
+    pub paused: bool,
+}
+
 /// Admin set an asset's anchor to the current unclamped median: the one moment the clamp
 /// trusts the upstreams outright.
 #[contractevent]

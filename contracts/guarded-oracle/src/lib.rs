@@ -32,7 +32,8 @@ use soroban_sdk::{
 
 pub use events::{
     AdminChanged, AdminProposed, AnchorSeeded, ChangeApplied, ChangeCancelled, ChangeQueued,
-    DelaySet, EvidencePublished, GateSet, KeeperSet, Poked, PolicySet, QuorumGraceSet, SourcesSet,
+    DelaySet, EvidencePublished, GateSet, KeeperSet, PauseSet, Poked, PolicySet, QuorumGraceSet,
+    SourcesSet,
 };
 pub use types::{
     Anchor, Asset, AssetStatus, Change, ChangeValue, Config, Evidence, Gate, OracleError, Pending,
@@ -85,6 +86,7 @@ pub(crate) enum DataKey {
     Delay,
     Pending(Change),
     QuorumGrace(Asset),
+    Paused(Asset),
 }
 
 #[contract]
@@ -246,10 +248,12 @@ impl GuardedOracle {
         env.storage().persistent().get(&DataKey::Evidence(asset))
     }
 
-    /// The policy that applies right now, after the gate. `None` when the asset has no policy.
+    /// The policy that applies right now, after the gate and any pause. `None` when the asset
+    /// has no policy.
     pub fn effective_policy(env: Env, asset: Asset) -> Option<Policy> {
         let policy = Self::policy(env.clone(), asset.clone())?;
-        Some(apply_gate(&env, &asset, policy))
+        let policy = apply_gate(&env, &asset, policy);
+        Some(apply_pause(&env, &asset, policy))
     }
 
     /// Admin: how long, in seconds, `lastprice` may keep serving `asset`'s last known quote
@@ -278,6 +282,26 @@ impl GuardedOracle {
     /// Zero, the default, fails closed at once.
     pub fn quorum_grace(env: Env, asset: Asset) -> u64 {
         load_quorum_grace(&env, &asset)
+    }
+
+    /// Admin: pause or unpause `asset`. While paused, `lastprice` never quotes above the
+    /// anchor -- the upward band is frozen at zero, on top of whatever the policy and gate
+    /// already allow -- but a real drop still reaches the quote exactly as it does unpaused,
+    /// so liquidations keep working. Pausing applies at once, whatever is currently queued or
+    /// in force; lifting a pause is a loosening and is queued behind the delay like any other
+    /// (ADR 0011, `aggregate::pause_no_looser`).
+    pub fn set_paused(env: Env, asset: Asset, paused: bool) {
+        load_config(&env).admin.require_auth();
+        if aggregate::pause_no_looser(load_paused(&env, &asset), paused) {
+            write_paused(&env, &asset, paused);
+        } else {
+            queue(&env, Change::Pause(asset), ChangeValue::Pause(paused));
+        }
+    }
+
+    /// Whether `asset` is currently paused. False, the default, is unpaused.
+    pub fn paused(env: Env, asset: Asset) -> bool {
+        load_paused(&env, &asset)
     }
 
     // ---------------------------------------------------------------- control (ADR 0008)
@@ -493,6 +517,7 @@ impl GuardedOracle {
                 let anchor = load_anchor(&env, &asset)?;
                 let elapsed = env.ledger().timestamp().saturating_sub(anchor.timestamp);
                 let policy = apply_gate(&env, &asset, policy);
+                let policy = apply_pause(&env, &asset, policy);
                 let price = aggregate::clamp(median.price, anchor.price, elapsed, &policy);
                 Some(PriceData {
                     price,
@@ -579,6 +604,7 @@ fn keep_alive(env: &Env, asset: &Asset) {
         DataKey::Evidence(asset.clone()),
         DataKey::History(asset.clone()),
         DataKey::QuorumGrace(asset.clone()),
+        DataKey::Paused(asset.clone()),
     ] {
         if persistent.has(&key) {
             persistent.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
@@ -609,6 +635,19 @@ fn apply_gate(env: &Env, asset: &Asset, policy: Policy) -> Policy {
         .persistent()
         .get(&DataKey::Evidence(asset.clone()));
     aggregate::effective_policy(&policy, &gate, evidence.as_ref(), env.ledger().timestamp())
+}
+
+/// While `asset` is paused, freeze its upward band at zero, on top of whatever the policy and
+/// gate already produced -- never looser than either, regardless of what they allow.
+fn apply_pause(env: &Env, asset: &Asset, policy: Policy) -> Policy {
+    if load_paused(env, asset) {
+        Policy {
+            up_bps_per_hour: 0,
+            ..policy
+        }
+    } else {
+        policy
+    }
 }
 
 fn load_anchor(env: &Env, asset: &Asset) -> Option<Anchor> {
@@ -647,6 +686,26 @@ fn write_quorum_grace(env: &Env, asset: &Asset, secs: u64) {
     .publish(env);
     let key = DataKey::QuorumGrace(asset.clone());
     env.storage().persistent().set(&key, &secs);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn load_paused(env: &Env, asset: &Asset) -> bool {
+    env.storage()
+        .persistent()
+        .get(&DataKey::Paused(asset.clone()))
+        .unwrap_or(false)
+}
+
+fn write_paused(env: &Env, asset: &Asset, paused: bool) {
+    events::PauseSet {
+        asset: asset.clone(),
+        paused,
+    }
+    .publish(env);
+    let key = DataKey::Paused(asset.clone());
+    env.storage().persistent().set(&key, &paused);
     env.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
@@ -691,6 +750,7 @@ fn write_change(env: &Env, change: Change, value: ChangeValue) {
         (Change::QuorumGrace(asset), ChangeValue::QuorumGrace(secs)) => {
             write_quorum_grace(env, &asset, secs)
         }
+        (Change::Pause(asset), ChangeValue::Pause(paused)) => write_paused(env, &asset, paused),
         _ => unreachable!("queue only pairs a change with its own kind of value"),
     }
 }

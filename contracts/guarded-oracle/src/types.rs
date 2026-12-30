@@ -129,6 +129,7 @@ pub enum Change {
     Anchor(Asset),
     Delay,
     QuorumGrace(Asset),
+    Pause(Asset),
 }
 
 /// The value a queued change will set: exactly what `apply_change` writes.
@@ -141,6 +142,7 @@ pub enum ChangeValue {
     Anchor(i128),
     Delay(u64),
     QuorumGrace(u64),
+    Pause(bool),
 }
 
 /// A queued change and the earliest ledger time it can be applied.

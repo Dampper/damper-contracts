@@ -14,3 +14,4 @@ Short notes on why the contract is built the way it is. Each records the context
 | [0008](0008-admin-transfer-and-delayed-loosening.md) | Two-step admin transfer, and a delay on every change that loosens protection | Accepted |
 | [0009](0009-quorum-grace.md) | A bounded fallback to the last known quote when an asset loses quorum, off by default | Accepted |
 | [0010](0010-reflectors-real-contract-in-tests.md) | Test against Reflector's real contract, fetched and imported, not only a mock | Accepted |
+| [0011](0011-emergency-pause.md) | An admin-triggered pause that freezes an asset's upside at the anchor | Accepted |
